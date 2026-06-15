@@ -1,4 +1,4 @@
-<!-- MODAL DE CONFIRMACIÓN DE ELIMINACIÓN CON INPUT DE MOTIVO (solo para herramientas) -->
+<!-- MODAL DE CONFIRMACIÓN DE ELIMINACIÓN CON INPUT DE MOTIVO  -->
 <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-dialog-centered">
     <form id="formEliminar" method="POST" action="">

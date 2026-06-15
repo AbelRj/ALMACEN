@@ -1,10 +1,6 @@
 <?php include('templates/header.php'); 
 
-$hRetiradas = $conexion->prepare("
-  SELECT eh.*, f.nombre_fabrica
-  FROM eliminados_herramientas eh
-  JOIN fabricas f ON eh.fabrica = f.id
-");
+$hRetiradas = $conexion->prepare("SELECT * FROM eliminados_herramientas");
 $hRetiradas->execute();
 $retiradas = $hRetiradas->fetchAll(PDO::FETCH_ASSOC);
 
@@ -32,7 +28,7 @@ $retiradas = $hRetiradas->fetchAll(PDO::FETCH_ASSOC);
           <td><?= htmlspecialchars($eliminado['descripcion'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['codigo'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['estado'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
-          <td><?= htmlspecialchars($eliminado['nombre_fabrica'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
+          <td><?= htmlspecialchars($eliminado['fabrica'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['motivo'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['fecha_eliminacion'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['eliminado_por'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>

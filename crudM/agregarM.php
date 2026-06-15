@@ -94,12 +94,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
       $stmtEliminar = $conexion->prepare("DELETE FROM movimientos WHERE id IN ($placeholders)");
       $stmtEliminar->execute($idsAEliminar);
     }
-  // Si fue a persona externa y ya fue aprobado
-if ($esOtros && isset($_SESSION['rol']) && $_SESSION['rol'] === 'administrador') {
-  header("Location: ../listaHerramientas.php?editado=ok&tipo=enviado");
-} else {
-  header("Location: ../listaHerramientas.php?guardado=ok&tipo=movimiento");
-}
+  // Obtener nombre de la fábrica origen para volver a ella
+  $stmtFabrica = $conexion->prepare("SELECT nombre_fabrica FROM fabricas WHERE id = :id");
+  $stmtFabrica->execute([':id' => $origen]);
+  $fabricaNombre = urlencode(strtolower($stmtFabrica->fetchColumn() ?? ''));
+
+  if ($esOtros && isset($_SESSION['rol']) && $_SESSION['rol'] === 'administrador') {
+    header("Location: ../listaHerramientas.php?fabrica=$fabricaNombre&editado=ok&tipo=enviado");
+  } else {
+    header("Location: ../listaHerramientas.php?fabrica=$fabricaNombre&guardado=ok&tipo=movimiento");
+  }
 
 
     exit();

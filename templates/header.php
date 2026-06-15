@@ -57,6 +57,7 @@ include('crudF/leerF.php');
               <ul class="dropdown-menu" aria-labelledby="dropdownFabricas">
 
                 <?php foreach ($fabricas as $fabricaItem): ?>
+                  <?php if (strtolower($fabricaItem['nombre_fabrica']) === 'sin asignacion') continue; ?>
                   <li>
                     <a class="dropdown-item" href="listaHerramientas.php?fabrica=<?= urlencode(strtolower($fabricaItem['nombre_fabrica'])) ?>">
                       <?= htmlspecialchars($fabricaItem['nombre_fabrica'], ENT_QUOTES, 'UTF-8') ?>

@@ -13,7 +13,7 @@ include('bd.php');
     </thead>
     <tbody>
       <?php foreach ($fabricas as $fabrica): ?>
-        <?php if (strtolower(trim($fabrica['nombre_fabrica'])) === 'persona externa') continue; ?>
+        <?php if (in_array(strtolower(trim($fabrica['nombre_fabrica'])), ['persona externa', 'sin asignacion'])) continue; ?>
         <tr>
           <td><?= htmlspecialchars($fabrica['nombre_fabrica'] ?: '---', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($fabrica['lugar'] ?: '---', ENT_QUOTES, 'UTF-8'); ?></td>

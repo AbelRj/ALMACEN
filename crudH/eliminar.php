@@ -14,9 +14,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id'], $_POST['motivo'
     $herramienta = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($herramienta) {
+        // Obtener el nombre de la fábrica para guardarlo directamente
+        $stmtFabrica = $conexion->prepare("SELECT nombre_fabrica FROM fabricas WHERE id = :id");
+        $stmtFabrica->execute([':id' => $herramienta['id_fabrica']]);
+        $nombreFabrica = $stmtFabrica->fetchColumn() ?: '---';
+
         // Insertar en la tabla de eliminados
         $stmtInsert = $conexion->prepare("
-            INSERT INTO eliminados_herramientas 
+            INSERT INTO eliminados_herramientas
             (nombre_herramienta, descripcion, codigo, fabrica, estado, motivo, fecha_eliminacion, eliminado_por)
             VALUES (:nombre, :descripcion, :codigo, :fabrica, :estado, :motivo, NOW(), :eliminado_por)
         ");
@@ -24,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id'], $_POST['motivo'
             ':nombre' => $herramienta['nombre_herramienta'],
             ':descripcion' => $herramienta['descripcion'],
             ':codigo' => $herramienta['codigo'],
-            ':fabrica' => $herramienta['id_fabrica'],
+            ':fabrica' => $nombreFabrica,
             ':estado' => $herramienta['estado'],
             ':motivo' => $motivo,
             ':eliminado_por' => $usuarioEliminador

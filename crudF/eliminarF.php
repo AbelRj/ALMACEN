@@ -4,6 +4,22 @@ include("../bd.php");
 if (isset($_GET['id'])) {
     $id = $_GET['id'];
 
+    // Verificar si tiene herramientas asociadas
+    $stmtH = $conexion->prepare("SELECT COUNT(*) FROM herramientas WHERE id_fabrica = :id");
+    $stmtH->execute([':id' => $id]);
+    if ($stmtH->fetchColumn() > 0) {
+        header("Location: ../listaFabricas.php?error=herramientas");
+        exit();
+    }
+
+    // Verificar si tiene usuarios asociados
+    $stmtU = $conexion->prepare("SELECT COUNT(*) FROM usuarios WHERE fabrica_id = :id");
+    $stmtU->execute([':id' => $id]);
+    if ($stmtU->fetchColumn() > 0) {
+        header("Location: ../listaFabricas.php?error=usuarios");
+        exit();
+    }
+
     try {
         $sentencia = $conexion->prepare("DELETE FROM fabricas WHERE id = :id");
         $sentencia->bindParam(':id', $id);
@@ -12,13 +28,7 @@ if (isset($_GET['id'])) {
         header("Location: ../listaFabricas.php?eliminado=fabrica");
         exit();
     } catch (PDOException $e) {
-        // Si el error es por restricción de clave foránea
-        if ($e->getCode() === '23000') {
-            header("Location: ../listaFabricas.php?error=dependencias");
-            exit();
-        } else {
-            echo "Error inesperado: " . $e->getMessage();
-        }
+        echo "Error inesperado: " . $e->getMessage();
     }
 } else {
     echo "ID no proporcionado.";

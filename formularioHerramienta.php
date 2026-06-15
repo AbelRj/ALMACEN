@@ -30,7 +30,7 @@ include('templates/header.php'); ?>
     <select class="form-select" name="fabricaH" required>
       <option>Seleccionar</option>
       <?php foreach ($fabricas as $fabrica): ?>
-        <?php if (strtolower($fabrica['nombre_fabrica']) !== 'persona externa'): ?>
+        <?php if (strtolower($fabrica['nombre_fabrica']) !== 'persona externa' && strtolower($fabrica['nombre_fabrica']) !== 'sin asignacion'): ?>
           <option <?= (isset($herramientaActual['nombre_fabrica']) && $fabrica['nombre_fabrica'] == $herramientaActual['nombre_fabrica']) ? 'selected' : '' ?>>
             <?= htmlspecialchars($fabrica['nombre_fabrica'], ENT_QUOTES, 'UTF-8') ?>
           </option>

@@ -35,6 +35,7 @@ include('templates/header.php'); ?>
     <select class="form-select" name="destino_id" >
       <option value="">Seleccionar</option>
       <?php foreach ($fabricas as $fabrica): ?>
+        <?php if (strtolower($fabrica['nombre_fabrica']) === 'sin asignacion') continue; ?>
         <option value="<?= $fabrica['id'] ?>">
           <?= htmlspecialchars($fabrica['nombre_fabrica'], ENT_QUOTES, 'UTF-8') ?>
         </option>
