@@ -1,5 +1,5 @@
 <?php
-include("../bd.php");
+include("../bd.php");      
 
 if (isset($_POST['agregar'])) {
     $nombreF = strtoupper($_POST['nombreF']);
