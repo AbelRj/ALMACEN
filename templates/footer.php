@@ -72,32 +72,111 @@
       });
 
       function initTablaHerramientas() {
+
         var mobile = window.innerWidth <= 768;
+
         $('#tablaHerramientas').DataTable({
+
           scrollX: mobile,
+          scrollCollapse: true,
           autoWidth: false,
-          fixedColumns: mobile ? { start: 1 } : false,
-          language: { url: 'js/lenguaje.js' },
-          pageLength: 5,
-          lengthMenu: [5, 10, 25, 50, 100],
-          columnDefs: [
-            { targets: 0, width: mobile ? "150px" : "200px" },
-            { targets: 1, width: "350px" },
-            { targets: 2, width: "90px" },
-            { targets: 3, width: "100px" }
-          ],
-          drawCallback: function() {
-            var w1 = window.innerWidth <= 768 ? "150px" : "200px";
-            var wrap = { "white-space": "normal", "word-break": "break-word", "overflow-wrap": "anywhere" };
-            $('#tablaHerramientas tbody td:nth-child(1)').css($.extend({"width": w1, "min-width": w1, "max-width": w1}, wrap));
-            $('#tablaHerramientas tbody td:nth-child(2)').css($.extend({"width": "350px", "min-width": "350px", "max-width": "350px"}, wrap));
-            $('#tablaHerramientas tbody td:nth-child(3)').css($.extend({"width": "90px", "min-width": "90px", "max-width": "90px"}, wrap));
-            $('#tablaHerramientas tbody td:nth-child(4)').css($.extend({"width": "100px", "min-width": "100px", "max-width": "100px"}, wrap));
+
+          fixedColumns: mobile ? {
+            start: 1
+          } : false,
+
+          language: {
+            url: 'js/lenguaje.js'
           },
+
+          pageLength: 5,
+
+          lengthMenu: [5, 10, 25, 50, 100],
+
+          columnDefs: [{
+              targets: 0,
+              width: mobile ? "150px" : "200px"
+            },
+            {
+              targets: 1,
+              width: "350px"
+            },
+            {
+              targets: 2,
+              width: "90px"
+            },
+            {
+              targets: 3,
+              width: "100px"
+            }
+          ],
+
+
+          drawCallback: function() {
+
+            var w1 = mobile ? "150px" : "200px";
+
+            var wrap = {
+              "white-space": "normal",
+              "word-break": "break-word",
+              "overflow-wrap": "anywhere"
+            };
+
+
+            // Primera columna
+            $('#tablaHerramientas th:nth-child(1), #tablaHerramientas td:nth-child(1)')
+              .css($.extend({
+                "width": w1,
+                "min-width": w1,
+                "max-width": w1
+              }, wrap));
+
+
+            // Segunda columna
+            $('#tablaHerramientas th:nth-child(2), #tablaHerramientas td:nth-child(2)')
+              .css($.extend({
+                "width": "350px",
+                "min-width": "350px",
+                "max-width": "350px"
+              }, wrap));
+
+
+            // Tercera columna
+            $('#tablaHerramientas th:nth-child(3), #tablaHerramientas td:nth-child(3)')
+              .css($.extend({
+                "width": "90px",
+                "min-width": "90px",
+                "max-width": "90px"
+              }, wrap));
+
+
+            // Cuarta columna
+            $('#tablaHerramientas th:nth-child(4), #tablaHerramientas td:nth-child(4)')
+              .css($.extend({
+                "width": "100px",
+                "min-width": "100px",
+                "max-width": "100px"
+              }, wrap));
+
+
+            // Obliga a mantener los tamaños
+            $('#tablaHerramientas')
+              .css({
+                "table-layout": "fixed"
+              });
+
+          },
+
+
           initComplete: function() {
-            document.getElementById('contenedorHerramientas').style.visibility = "visible";
+
+            document.getElementById('contenedorHerramientas')
+              .style.visibility = "visible";
+
           }
+
         });
+
       }
 
       if ($('#tablaHerramientas').length) {
