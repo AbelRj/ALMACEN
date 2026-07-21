@@ -69,6 +69,19 @@
   overflow-wrap: anywhere !important;
 }
 
+/* Nombre - ancho fijo en móvil para que no cambie al paginar */
+@media (max-width: 768px) {
+  #tablaHerramientas th:nth-child(1),
+  #tablaHerramientas td:nth-child(1) {
+    width: 150px !important;
+    min-width: 150px !important;
+    max-width: 150px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
     
 
 

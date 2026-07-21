@@ -71,100 +71,47 @@
         }
       });
 
-      $('#tablaHerramientas').DataTable({
-        autoWidth: false,
-        language: {
-          url: 'js/lenguaje.js'
-        },
-        pageLength: 5,
-        lengthMenu: [5, 10, 25, 50, 100],
-        columnDefs: [{
-            targets: 0,
-            width: "250px",
-            createdCell: function(td) {
-              $(td).css({
-                "width": "250px",
-                "min-width": "250px",
-                "max-width": "250px",
-                "white-space": "normal",
-                "word-break": "break-word",
-                "overflow-wrap": "anywhere"
-              });
-            }
+      function initTablaHerramientas() {
+        var mobile = window.innerWidth <= 768;
+        $('#tablaHerramientas').DataTable({
+          scrollX: mobile,
+          autoWidth: false,
+          fixedColumns: mobile ? { start: 1 } : false,
+          language: { url: 'js/lenguaje.js' },
+          pageLength: 5,
+          lengthMenu: [5, 10, 25, 50, 100],
+          columnDefs: [
+            { targets: 0, width: mobile ? "150px" : "200px" },
+            { targets: 1, width: "350px" },
+            { targets: 2, width: "90px" },
+            { targets: 3, width: "100px" }
+          ],
+          drawCallback: function() {
+            var w1 = window.innerWidth <= 768 ? "150px" : "200px";
+            var wrap = { "white-space": "normal", "word-break": "break-word", "overflow-wrap": "anywhere" };
+            $('#tablaHerramientas tbody td:nth-child(1)').css($.extend({"width": w1, "min-width": w1, "max-width": w1}, wrap));
+            $('#tablaHerramientas tbody td:nth-child(2)').css($.extend({"width": "350px", "min-width": "350px", "max-width": "350px"}, wrap));
+            $('#tablaHerramientas tbody td:nth-child(3)').css($.extend({"width": "90px", "min-width": "90px", "max-width": "90px"}, wrap));
+            $('#tablaHerramientas tbody td:nth-child(4)').css($.extend({"width": "100px", "min-width": "100px", "max-width": "100px"}, wrap));
           },
-          {
-            targets: 1,
-            width: "400px",
-            createdCell: function(td) {
-              $(td).css({
-                "width": "400px",
-                "min-width": "400px",
-                "max-width": "400px",
-                "white-space": "normal",
-                "word-break": "break-word",
-                "overflow-wrap": "anywhere"
-              });
-            }
-          },
-          {
-            targets: 2,
-            width: "50px",
-            createdCell: function(td) {
-              $(td).css({
-                "width": "90px",
-                "min-width": "90px",
-                "max-width": "90px",
-                "white-space": "normal",
-                "word-break": "break-word",
-                "overflow-wrap": "anywhere"
-              });
-            }
-          },
-          {
-            targets: 3,
-            width: "50px",
-            createdCell: function(td) {
-              $(td).css({
-                "width": "50px",
-                "min-width": "50px",
-                "max-width": "50px",
-                "white-space": "normal",
-                "word-break": "break-word",
-                "overflow-wrap": "anywhere"
-              });
-            }
+          initComplete: function() {
+            document.getElementById('contenedorHerramientas').style.visibility = "visible";
           }
-        ],
-        drawCallback: function() {
-          $('#tablaHerramientas tbody td:nth-child(1)').css({
-            "width": "200px",
-            "min-width": "200px",
-            "max-width": "200px",
-            "white-space": "normal",
-            "word-break": "break-word",
-            "overflow-wrap": "anywhere"
-          });
-          $('#tablaHerramientas tbody td:nth-child(2)').css({
-            "width": "350px",
-            "min-width": "350px",
-            "max-width": "350px",
-            "white-space": "normal",
-            "word-break": "break-word",
-            "overflow-wrap": "anywhere"
-          });
-          $('#tablaHerramientas tbody td:nth-child(4)').css({
-            "width": "100px",
-            "min-width": "100px",
-            "max-width": "100px",
-            "white-space": "normal",
-            "word-break": "break-word",
-            "overflow-wrap": "anywhere"
-          });
-        },
-        initComplete: function() {
-          document.getElementById('contenedorHerramientas').style.visibility = "visible";
-        }
-      });
+        });
+      }
+
+      if ($('#tablaHerramientas').length) {
+        initTablaHerramientas();
+        var eraMobileH = window.innerWidth <= 768;
+        $(window).on('resize.tablaH', function() {
+          var ahoraMobileH = window.innerWidth <= 768;
+          if (ahoraMobileH !== eraMobileH) {
+            eraMobileH = ahoraMobileH;
+            $('#tablaHerramientas').DataTable().destroy();
+            initTablaHerramientas();
+          }
+        });
+      }
 
       $('#tablaUsuarios').DataTable({
         autoWidth: false,
