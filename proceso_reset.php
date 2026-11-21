@@ -19,11 +19,14 @@ if (isset($_GET['token'])) {
 
   // ¿Llegó el formulario?
   if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $clavePlano = trim($_POST['newPassword'] ?? '');
+    $clavePlano = $_POST['newPassword'] ?? '';
 
     // Validación: campo vacío
     if ($clavePlano === '') {
       $mensajeError      = 'Debes introducir una nueva contraseña.';
+      $mostrarModalError = true;
+    } elseif (preg_match('/[\s\p{Z}]/u', $clavePlano)) {
+      $mensajeError = 'La contraseña no puede contener espacios.';
       $mostrarModalError = true;
     } else {
       $claveHash = password_hash($clavePlano, PASSWORD_DEFAULT);

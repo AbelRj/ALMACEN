@@ -24,3 +24,66 @@
         margin: auto;
       }
     }
+
+
+    :root {
+      --reset-brand-color: #4359a5;
+    }
+
+    .reset-message-header {
+      background-color: var(--reset-brand-color);
+    }
+
+    .reset-message-button {
+      --bs-btn-color: #fff;
+      --bs-btn-bg: var(--reset-brand-color);
+      --bs-btn-border-color: var(--reset-brand-color);
+      --bs-btn-hover-color: #fff;
+      --bs-btn-hover-bg: #364884;
+      --bs-btn-hover-border-color: #364884;
+      --bs-btn-focus-shadow-rgb: 67, 89, 165;
+      --bs-btn-active-color: #fff;
+      --bs-btn-active-bg: #2e3e73;
+      --bs-btn-active-border-color: #2e3e73;
+    }
+
+
+    .reset-message-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .reset-message-icon-success {
+      background-color: #d1e7dd;
+      color: #0f5132;
+    }
+
+    .reset-message-icon-error {
+      background-color: #fff3cd;
+      color: #664d03;
+    }
+
+    .recovery-submit {
+      --bs-btn-hover-color: #fff;
+      --bs-btn-hover-bg: var(--reset-brand-color);
+      --bs-btn-hover-border-color: var(--reset-brand-color);
+      --bs-btn-active-color: #fff;
+      --bs-btn-active-bg: var(--reset-brand-color);
+      --bs-btn-active-border-color: var(--reset-brand-color);
+      --bs-btn-focus-shadow-rgb: 67, 89, 165;
+    }
+
+    .recovery-back {
+      --bs-btn-hover-color: #343a40;
+      --bs-btn-hover-bg: #e9ecef;
+      --bs-btn-hover-border-color: #6c757d;
+      --bs-btn-active-color: #343a40;
+      --bs-btn-active-bg: #dee2e6;
+      --bs-btn-active-border-color: #6c757d;
+    }

@@ -54,7 +54,7 @@
 
 <body>
     <div>
-        <img src="https://drive.google.com/uc?id=1iFhP357-1nOhKN1MCngt33ef7IjSHJ9D" alt="Logo de la empresa" style="max-width: 80%; display: block; margin: 0 auto;">
+        <img src="cid:logo-elenmoll" alt="Logo de la empresa" width="320" height="250" style="max-width: 100%; height: auto; display: block; margin: 0 auto;">
         <p><a class="btnRecuperar" href="http://localhost/ALMACEN/reset.php?token={{token}}" class="button">Recuperar Contraseña</a></p>
     </div>
 </body>

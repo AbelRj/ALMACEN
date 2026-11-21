@@ -43,6 +43,8 @@ if ($_POST) {
       $mail->Password = 'ooxd dpjx bqhz badq';
       $mail->SMTPSecure = 'tls';
       $mail->Port = 587;
+      $mail->Timeout = 10;
+      $mail->getSMTPInstance()->Timelimit = 10;
 
       $mail->setFrom('tu_correo@gmail.com', 'El´enMoll');
       $mail->addAddress($email);
@@ -54,8 +56,13 @@ if ($_POST) {
       $correoBody = str_replace('{{token}}', $token, $correoBody);
       $mail->Body = $correoBody;
 
-      $mail->send();
-      $success = 'Correo de restablecimiento enviado.';
+      try {
+        $mail->addEmbeddedImage(__DIR__ . '/img/logo-correo.png', 'logo-elenmoll', 'logo-correo.png');
+        $mail->send();
+        $success = 'Correo de restablecimiento enviado.';
+      } catch (Exception $exception) {
+        $error = 'No se pudo enviar el correo de restablecimiento. Inténtalo de nuevo en unos minutos.';
+      }
     } else {
       $error = 'No se encontró ninguna cuenta asociada a este correo.';
     }

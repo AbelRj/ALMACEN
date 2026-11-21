@@ -13,9 +13,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   $usuario = $_POST["usuario"];
   $contrasenia = $_POST["password"];
 
-  $sentencia = $conexion->prepare("SELECT * FROM usuarios WHERE nombre_usuario = :usuario LIMIT 1");
-  $sentencia->bindParam(":usuario", $usuario);
-  $sentencia->execute();
+  $sentencia = $conexion->prepare("
+    SELECT nombre_usuario, password, nombre_apellido, rol, fabrica_id
+    FROM usuarios
+    WHERE nombre_usuario = :usuario
+      AND CAST(nombre_usuario AS BINARY) = CAST(:usuario_exacto AS BINARY)
+    LIMIT 1
+  ");
+  $sentencia->execute(['usuario' => $usuario, 'usuario_exacto' => $usuario]);
   $user = $sentencia->fetch(PDO::FETCH_ASSOC);
 
   if ($user) {
@@ -24,7 +29,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       $_SESSION["nombre_apellido"] = $user["nombre_apellido"];
       $_SESSION["rol"] = $user["rol"];
       $_SESSION["fabrica_id"] = $user["fabrica_id"];
-      header("Location: index.php");
+      $_SESSION["mostrar_inicio_sesion"] = true;
+      header("Location: login.php", true, 303);
       exit();
     } else {
       $_SESSION["error_login"] = "Error en la contraseña.";

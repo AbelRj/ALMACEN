@@ -8,6 +8,7 @@
   <title>Cambiar Contraseña | El´enMoll</title>
  <link href="css/bootstrap.min.css" rel="stylesheet">
  <link rel="stylesheet" href="css/bootstrap-icons.css">
+  <link rel="stylesheet" href="css/restablecer.css?v=<?= filemtime(__DIR__ . '/css/restablecer.css') ?>">
 
 </head>
 
@@ -26,7 +27,7 @@
           </button>
         </div>
       </div>
-      <button type="submit" class="btn btn-light w-100">Cambiar Contraseña</button>
+      <button type="submit" class="btn btn-light recovery-submit w-100">Cambiar Contraseña</button>
     </form>
   </div>
 

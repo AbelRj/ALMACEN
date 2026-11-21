@@ -1,9 +1,13 @@
 <?php
 session_start(); // ¡ESTO ES NECESARIO!
-// Si ya hay sesión iniciada, redirigir al index
+$mostrarInicioSesion = false;
 if (isset($_SESSION['usuario']) && $_SESSION['usuario'] !== null) {
-  header("Location: index.php");
-  exit();
+  $mostrarInicioSesion = !empty($_SESSION['mostrar_inicio_sesion']);
+  unset($_SESSION['mostrar_inicio_sesion']);
+  if (!$mostrarInicioSesion) {
+    header("Location: index.php");
+    exit();
+  }
 }
 ?>
 
@@ -16,11 +20,12 @@ if (isset($_SESSION['usuario']) && $_SESSION['usuario'] !== null) {
   <link rel="icon" href="img/icono.ico" type="image/x-icon">
  <link href="css/bootstrap.min.css" rel="stylesheet">
  <link rel="stylesheet" href="css/bootstrap-icons.css">
-  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/login.css?v=<?= filemtime(__DIR__ . '/css/login.css') ?>">
 </head>
 
 <body class="bg-light">
 
+  <?php if (!$mostrarInicioSesion): ?>
   <div class="container-fluid login-wrapper d-flex justify-content-center align-items-center">
     <div class="card p-4 shadow login-card mx-2">
       <img src="img/logo.png" alt="" class="p-5">
@@ -56,14 +61,25 @@ if (isset($_SESSION['usuario']) && $_SESSION['usuario'] !== null) {
           <?php endif; ?>
         </div>
 
-        <button type="submit" class="btn btn-light w-100">Entrar</button>
+        <button type="submit" class="btn btn-light login-submit w-100">Entrar</button>
       </form>
 
       <a href="restablecer.php" class="mt-2 d-block text-decoration-none">¿Se olvidó su contraseña?</a>
     </div>
   </div>
   
-  <script src="js/login.js"></script>
+  <?php else: ?>
+  <div id="loginProgress" class="login-progress">
+    <div class="d-flex align-items-center gap-3 rounded bg-white shadow px-4 py-3">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      <span role="status">Iniciando sesión&hellip;</span>
+      <noscript><a href="index.php">Continuar</a></noscript>
+    </div>
+  </div>
+
+  <?php endif; ?>
+
+  <script src="js/login.js?v=<?= filemtime(__DIR__ . '/js/login.js') ?>"></script>
   <script src="js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
