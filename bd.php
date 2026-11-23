@@ -5,7 +5,7 @@ $usuario = "root";
 $contraseña = "";
 try {
 
-    $conexion = new PDO("mysql:host=$servidor;dbname=$baseDeDatos;charset=utf8", $usuario, $contraseña);
+    $conexion = new PDO("mysql:host=$servidor;dbname=$baseDeDatos;charset=utf8mb4", $usuario, $contraseña);
    
 
     //echo "conexion realizada";

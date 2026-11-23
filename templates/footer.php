@@ -405,14 +405,14 @@
       nombre.value = nombre.value.trim();
       descripcion.value = descripcion.value.trim();
       const estado = document.querySelector('select[name="estadoH"]').value;
-      const fabrica = document.querySelector('select[name="fabricaH"]').value;
+      const fabrica = this.elements.fabricaH;
 
       if (
         !nombre.value ||
         !descripcion.value ||
         (cantidad && !cantidad.value) ||
         !['bueno', 'malo'].includes(estado) ||
-        !fabrica || fabrica === 'Seleccionar'
+        (fabrica && !fabrica.value)
       ) {
         e.preventDefault();
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalError')).show();

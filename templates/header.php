@@ -1,4 +1,5 @@
 <?php
+header('Content-Type: text/html; charset=UTF-8');
 /*SABER SI HAY INICIO DE SESION EXISTENTE*/
 session_start();
 //var_dump($_SESSION);

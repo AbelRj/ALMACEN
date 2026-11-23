@@ -1,5 +1,6 @@
-<!-- PROCESO DE RESET  -->
-<?php include("proceso_reset.php"); ?>
+<?php
+header('Content-Type: text/html; charset=UTF-8');
+include("proceso_reset.php"); ?>
 
 <!DOCTYPE html>
 <html lang="es">

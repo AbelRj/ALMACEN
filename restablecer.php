@@ -1,5 +1,6 @@
-<!-- PROCESO DE RESTABLECER  -->
-<?php include("proceso_restablecer.php"); ?>
+<?php
+header('Content-Type: text/html; charset=UTF-8');
+include("proceso_restablecer.php"); ?>
 
 <!DOCTYPE html>
 <html lang="es">

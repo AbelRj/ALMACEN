@@ -36,18 +36,22 @@ unset($_SESSION['error_alta_herramienta']);
     </select>
   </div>
   <div class="col-md-4">
-    <label for="inputState" class="form-label">Fabrica</label>
-    <select class="form-select" name="fabricaH" required>
-      <option>Seleccionar</option>
-      <?php foreach ($fabricas as $fabrica): ?>
-        <?php if (strtolower($fabrica['nombre_fabrica']) !== 'persona externa' && strtolower($fabrica['nombre_fabrica']) !== 'sin asignacion'): ?>
-          <option value="<?= htmlspecialchars($fabrica['nombre_fabrica'], ENT_QUOTES, 'UTF-8') ?>" <?= (isset($herramientaActual['nombre_fabrica']) && $fabrica['nombre_fabrica'] == $herramientaActual['nombre_fabrica']) ? 'selected' : '' ?>>
-            <?= htmlspecialchars($fabrica['nombre_fabrica'], ENT_QUOTES, 'UTF-8') ?>
-          </option>
-        <?php endif; ?>
-      <?php endforeach; ?>
-
-    </select>
+    <label for="fabricaHerramienta" class="form-label">Fábrica</label>
+    <?php if ($esEdicion): ?>
+      <input type="text" class="form-control" id="fabricaHerramienta"
+        value="<?= htmlspecialchars($herramientaActual['nombre_fabrica'] ?? '', ENT_QUOTES, 'UTF-8') ?>" readonly>
+    <?php else: ?>
+      <select class="form-select" id="fabricaHerramienta" name="fabricaH" required>
+        <option value="">Seleccionar</option>
+        <?php foreach ($fabricas as $fabrica): ?>
+          <?php if (!in_array(strtolower($fabrica['nombre_fabrica']), ['persona externa', 'sin asignacion'], true)): ?>
+            <option value="<?= htmlspecialchars($fabrica['nombre_fabrica'], ENT_QUOTES, 'UTF-8') ?>">
+              <?= htmlspecialchars($fabrica['nombre_fabrica'], ENT_QUOTES, 'UTF-8') ?>
+            </option>
+          <?php endif; ?>
+        <?php endforeach; ?>
+      </select>
+    <?php endif; ?>
   </div>
 
   <?php if (!$esEdicion): ?>
