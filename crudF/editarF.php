@@ -1,10 +1,16 @@
 <?php
-include("../bd.php");
+require __DIR__ . '/../bd.php';
+require __DIR__ . '/nombreUnico.php';
 
 if (isset($_POST['editar']) && isset($_GET['id'])) {
     $id = $_GET['id'];
 
-    $nombreF = strtoupper($_POST['nombreF']);
+    $nombreF = strtoupper(trim($_POST['nombreF'] ?? ''));
+
+    if ($nombreF === '') {
+        echo "<script>alert('Ingrese el nombre de la fábrica.'); window.history.back();</script>";
+        exit();
+    }
     $lugarF =strtolower($_POST['lugarF']);
 
     // Preparar y ejecutar la actualización
@@ -13,11 +19,11 @@ if (isset($_POST['editar']) && isset($_GET['id'])) {
     $stmt->bindParam(':lugar', $lugarF);
     $stmt->bindParam(':id', $id);
 
-    if ($stmt->execute()) {
-
-        header("Location: ../listaFabricas.php?editado=ok&tipo=fabrica");
-        exit();
-    } else {
-        echo "<script>alert('Error al actualizar la fábrica');</script>";
+    $mensaje = guardarFabricaUnica($conexion, $stmt, $nombreF, $id);
+    if ($mensaje !== null) {
+        volverAlFormularioFabrica($mensaje, $id);
     }
+
+    header("Location: ../listaFabricas.php?editado=ok&tipo=fabrica");
+    exit();
 }

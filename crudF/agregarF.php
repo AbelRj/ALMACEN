@@ -1,19 +1,23 @@
 <?php
-include("../bd.php");      
+require __DIR__ . '/../bd.php';
+require __DIR__ . '/nombreUnico.php';
 
 if (isset($_POST['agregar'])) {
-    $nombreF = strtoupper($_POST['nombreF']);
+    $nombreF = strtoupper(trim($_POST['nombreF'] ?? ''));
     $lugarF =strtolower($_POST['lugarF']);
 
 
-    if (!empty($nombreF) && !empty($lugarF)) {
+    if ($nombreF !== '' && !empty($lugarF)) {
         $insertar = $conexion->prepare("
             INSERT INTO fabricas (nombre_fabrica, lugar)
             VALUES (:nombre, :lugar)
         ");
         $insertar->bindParam(':nombre', $nombreF);
         $insertar->bindParam(':lugar', $lugarF);
-        $insertar->execute();
+        $mensaje = guardarFabricaUnica($conexion, $insertar, $nombreF);
+        if ($mensaje !== null) {
+            volverAlFormularioFabrica($mensaje);
+        }
 
         header("Location: ../listaFabricas.php?guardado=ok&tipo=fabrica");
         exit();

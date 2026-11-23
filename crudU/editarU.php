@@ -1,10 +1,14 @@
 <?php
 include("../bd.php");
+require __DIR__ . '/correoUnico.php';
 
-$nombreyA = strtolower($_POST['nombreyapellidoU']);
+$nombreyA = strtolower(trim($_POST['nombreyapellidoU']));
 $fechaU = $_POST['fechaU'];
-$nombreU = $_POST['nombreU'];
+$nombreU = trim($_POST['nombreU']);
 $passwordPlano = $_POST['passwordU'];
+if (preg_match('/[\s\p{Z}]/u', $passwordPlano)) {
+    responderErrorUsuario('espacios', $_GET['id'] ?? null);
+}
 
 if (!empty($passwordPlano)) {
     // Si el usuario escribió una nueva contraseña
@@ -17,16 +21,22 @@ if (!empty($passwordPlano)) {
     $passwordU = $stmt->fetchColumn();
 }
 
-$emailU = $_POST['emailU'];
+$emailU = trim($_POST['emailU'] ?? '');
 $rolU = $_POST['rolU'];
-$fabrica_nombreU = $_POST['fabricaU'];
+$fabricaId = filter_var($_POST['fabricaU'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+if ($fabricaId === false) {
+    responderErrorUsuario('fabrica', $_GET['id'] ?? null);
+}
 
 // Buscar ID de la fábrica
-$buscarFabrica = $conexion->prepare("SELECT id FROM fabricas WHERE nombre_fabrica = :nombre");
-$buscarFabrica->bindParam(':nombre', $fabrica_nombreU);
+$buscarFabrica = $conexion->prepare("SELECT id FROM fabricas WHERE id = :id");
+$buscarFabrica->bindValue(':id', $fabricaId, PDO::PARAM_INT);
 $buscarFabrica->execute();
 $fabricaRow = $buscarFabrica->fetch(PDO::FETCH_ASSOC);
-$idFabrica = $fabricaRow['id'] ?? null;
+if (!$fabricaRow) {
+    responderErrorUsuario('fabrica', $_GET['id'] ?? null);
+}
+$idFabrica = $fabricaRow['id'];
 
 // Comprobamos que venga el botón 'editar' y el parámetro 'id' por GET
 if (isset($_POST['editar']) && isset($_GET['id'])) {
@@ -42,7 +52,10 @@ if (isset($_POST['editar']) && isset($_GET['id'])) {
     $sentencia->bindParam(':rol', $rolU);
     $sentencia->bindParam(':fabrica_id', $idFabrica);
     $sentencia->bindParam(':id', $id);
-    $sentencia->execute();
+    $errorCorreo = guardarUsuarioUnico($conexion, $sentencia, $emailU, $nombreU, $id);
+    if ($errorCorreo !== null) {
+        responderErrorUsuario($errorCorreo, $id);
+    }
 
     // Redirigir luego de editar
     header("Location: ../listaUsuarios.php?editado=ok&tipo=usuario");

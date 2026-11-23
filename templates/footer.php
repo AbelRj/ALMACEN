@@ -289,22 +289,61 @@
         }
       });
       $('#tablaFabricas').DataTable(opcionesComun('#tablaFabricas', 'contenedorFabricas'));
-      $('#tablaMovimientos').DataTable(opcionesComun('#tablaMovimientos', 'contenedorMovimientos'));
+      if ($('#tablaMovimientos').length) {
+        const pantallaMovil = window.matchMedia('(max-width: 768px)');
+        const movimientos = $('#tablaMovimientos').DataTable({
+          ...opcionesComun('#tablaMovimientos', 'contenedorMovimientos'),
+          fixedColumns: { start: pantallaMovil.matches ? 1 : 0 },
+        });
+
+        pantallaMovil.addEventListener('change', (evento) => {
+          movimientos.fixedColumns().start(evento.matches ? 1 : 0);
+        });
+      }
 
     });
 
 
     //Validacion formulario usuarios
-    document.querySelector("#formUsuario")?.addEventListener("submit", function(e) {
+    const campoCorreoUsuario = document.querySelector('#formUsuario #emailU');
+    const modalAdvertencia = document.getElementById('modalError');
+    const cuerpoAdvertencia = modalAdvertencia.querySelector('.modal-body');
+    const mensajeCamposIncompletos = cuerpoAdvertencia.textContent.trim();
+
+    function mostrarAdvertenciaUsuario(mensaje) {
+      cuerpoAdvertencia.textContent = mensaje;
+      bootstrap.Modal.getOrCreateInstance(modalAdvertencia).show();
+    }
+
+    if (campoCorreoUsuario?.dataset.errorCorreo) {
+      document.addEventListener('DOMContentLoaded', () => {
+        mostrarAdvertenciaUsuario(campoCorreoUsuario.dataset.errorCorreo);
+        const url = new URL(window.location.href);
+        url.searchParams.delete('errorCorreo');
+        window.history.replaceState({}, document.title, url);
+      });
+    }
+
+    const formularioUsuario = document.getElementById('formUsuario');
+    let guardandoUsuario = false;
+
+    formularioUsuario?.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      if (guardandoUsuario) return;
       const nombreyA = document.querySelector('input[name="nombreyapellidoU"]').value.trim();
       const fechaU = document.querySelector('input[name="fechaU"]').value.trim();
       const nombreU = document.querySelector('input[name="nombreU"]').value.trim();
-      const passwordU = document.querySelector('input[name="passwordU"]').value.trim();
-      const emailU = document.querySelector('input[name="emailU"]').value.trim();
+      const passwordU = document.querySelector('input[name="passwordU"]').value;
+      const emailU = campoCorreoUsuario.value.trim();
       const fabricaU = document.querySelector('select[name="fabricaU"]').value;
       const rolU = document.querySelector('select[name="rolU"]').value;
 
       const esEdicion = <?= $esEdicion ? 'true' : 'false' ?>;
+      if (/[\s\p{Z}]/u.test(passwordU)) {
+        mostrarAdvertenciaUsuario('La contraseña no puede contener espacios.');
+        return;
+      }
+
       const faltaPassword = !passwordU && !esEdicion;
 
       if (
@@ -313,34 +352,73 @@
         !nombreU ||
         faltaPassword ||
         !emailU ||
-        fabricaU === "Seleccionar" ||
+        !fabricaU ||
         rolU === "Seleccionar"
       ) {
-        e.preventDefault();
-        const modal = new bootstrap.Modal(document.getElementById('modalError'));
-        modal.show();
+        mostrarAdvertenciaUsuario(mensajeCamposIncompletos);
+        return;
+      }
+      if (campoCorreoUsuario.validity.typeMismatch) {
+        mostrarAdvertenciaUsuario('Ingresa un correo electrónico válido.');
+        return;
+      }
+
+      const botonGuardar = e.submitter ?? formularioUsuario.querySelector('button[type="submit"]');
+      const datos = new FormData(formularioUsuario, botonGuardar);
+      guardandoUsuario = true;
+      botonGuardar.disabled = true;
+
+      try {
+        const respuesta = await fetch(formularioUsuario.action, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: datos,
+        });
+        if (respuesta.status === 422 && respuesta.headers.get('Content-Type')?.startsWith('application/json')) {
+          const { mensaje, campo } = await respuesta.json();
+          if (typeof mensaje !== 'string' || !mensaje) throw new Error('No se recibió el aviso.');
+
+          const campoParaCorregir = formularioUsuario.elements.namedItem(campo);
+          modalAdvertencia.addEventListener('hidden.bs.modal', () => campoParaCorregir?.focus(), { once: true });
+          mostrarAdvertenciaUsuario(mensaje);
+          return;
+        }
+        if (!respuesta.ok || !respuesta.redirected) {
+          throw new Error('No se confirmó el guardado del usuario.');
+        }
+
+        window.location.assign(respuesta.url);
+      } catch {
+        mostrarAdvertenciaUsuario('Guardado sin confirmar. Revisa la lista de usuarios.');
+      } finally {
+        guardandoUsuario = false;
+        botonGuardar.disabled = false;
       }
     });
 
 
     //Validadion herramientas
     document.querySelector("#formHerramienta")?.addEventListener("submit", function(e) {
-      const nombre = document.querySelector('input[name="nombreH"]').value.trim();
-      const descripcion = document.querySelector('input[name="descripcionH"]').value.trim();
-      const codigo = document.querySelector('input[name="codigoH"]').value.trim();
+      const nombre = this.elements.nombreH;
+      const descripcion = this.elements.descripcionH;
+      const cantidad = this.elements.cantidadH;
+      nombre.value = nombre.value.trim();
+      descripcion.value = descripcion.value.trim();
       const estado = document.querySelector('select[name="estadoH"]').value;
       const fabrica = document.querySelector('select[name="fabricaH"]').value;
 
       if (
-        !nombre ||
-        !descripcion ||
-        !codigo ||
-        estado === "Seleccionar" ||
-        fabrica === "Seleccionar"
+        !nombre.value ||
+        !descripcion.value ||
+        (cantidad && !cantidad.value) ||
+        !['bueno', 'malo'].includes(estado) ||
+        !fabrica || fabrica === 'Seleccionar'
       ) {
         e.preventDefault();
-        const modal = new bootstrap.Modal(document.getElementById('modalError'));
-        modal.show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalError')).show();
+      } else if (cantidad && !cantidad.validity.valid) {
+        e.preventDefault();
+        mostrarAvisoHerramienta('Ingresa una cantidad entera entre 1 y 200.');
       }
     });
 

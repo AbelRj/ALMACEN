@@ -8,6 +8,7 @@
     'movimiento' => 'El proceso de envio',
     default => 'El registro'
   };
+  $esFabrica = $tipo === 'fabrica';
   ?>
   <div class="modal fade" id="modalExito" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog">
@@ -21,8 +22,8 @@
           ? 'Movimiento enviado para aprobación.'
           : 'El movimiento ha sido aprobado correctamente.')
       : (isset($_GET['guardado'])
-          ? "$entidad ha sido creado correctamente."
-          : "$entidad ha sido actualizado correctamente.") ?>
+          ? ($esFabrica ? 'La fábrica se creó correctamente.' : "$entidad ha sido creado correctamente.")
+          : ($esFabrica ? 'La fábrica se actualizó correctamente.' : "$entidad ha sido actualizado correctamente.")) ?>
      
           </div>
         <div class="modal-footer">

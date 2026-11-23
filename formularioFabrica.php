@@ -1,16 +1,23 @@
 <?php
-include('templates/header.php'); ?>
+include('templates/header.php');
+$errorFabrica = $_SESSION['error_formulario_fabrica'] ?? null;
+if ($errorFabrica !== null && $errorFabrica['id'] === ($_GET['id'] ?? null)) {
+    unset($_SESSION['error_formulario_fabrica']);
+} else {
+    $errorFabrica = null;
+}
+?>
 
-<form class="row g-3" id="formFabrica" method="POST" action="<?= $esEdicion ? 'crudF/editarF.php?id=' . $idEditar : 'crudF/agregarF.php' ?>">
+<form class="row g-3" id="formFabrica" method="POST" data-error-fabrica="<?= htmlspecialchars($errorFabrica['mensaje'] ?? '', ENT_QUOTES, 'UTF-8') ?>" action="<?= $esEdicion ? 'crudF/editarF.php?id=' . $idEditar : 'crudF/agregarF.php' ?>">
   <div class="col-12">
     <label for="inputAddress" class="form-label">Nombre </label>
     <input type="text" class="form-control" name="nombreF" placeholder="Nombre"
-      value="<?= $fabricaActual['nombre_fabrica'] ?? '' ?>">
+      value="<?= htmlspecialchars($errorFabrica['nombre'] ?? $fabricaActual['nombre_fabrica'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
   </div>
   <div class="col-12">
     <label for="inputAddress2" class="form-label">Lugar</label>
     <input type="text" class="form-control" name="lugarF" placeholder="Lugar"
-      value="<?= $fabricaActual['lugar'] ?? '' ?>">
+      value="<?= htmlspecialchars($errorFabrica['lugar'] ?? $fabricaActual['lugar'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
   </div>
 
   <div class="col-12">
@@ -26,5 +33,16 @@ include('templates/header.php'); ?>
 <?php include('templates/footer.php'); ?>
 
 <script>
-
+  const formularioFabrica = document.getElementById('formFabrica');
+  if (formularioFabrica.dataset.errorFabrica) {
+    const aviso = document.getElementById('modalError');
+    const cuerpo = aviso.querySelector('.modal-body');
+    const mensajeOriginal = cuerpo.textContent;
+    cuerpo.textContent = formularioFabrica.dataset.errorFabrica;
+    aviso.addEventListener('hidden.bs.modal', () => {
+      cuerpo.textContent = mensajeOriginal;
+      formularioFabrica.elements.nombreF.focus();
+    }, { once: true });
+    bootstrap.Modal.getOrCreateInstance(aviso).show();
+  }
 </script>

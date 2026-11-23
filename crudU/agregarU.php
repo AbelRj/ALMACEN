@@ -1,20 +1,27 @@
 <?php
 include("../bd.php");
+require __DIR__ . '/correoUnico.php';
 /* AGREGAR USUARIO */
 
 if (isset($_POST['agregar'])) {
-    $nombreyA = strtolower($_POST['nombreyapellidoU']);
+    $nombreyA = strtolower(trim($_POST['nombreyapellidoU']));
     $fechaU = $_POST['fechaU'];
-    $nombreU = $_POST['nombreU'];
+    $nombreU = trim($_POST['nombreU']);
     $passwordPlano = $_POST['passwordU'];
+    if (preg_match('/[\s\p{Z}]/u', $passwordPlano)) {
+        responderErrorUsuario('espacios');
+    }
     $passwordU = password_hash($passwordPlano, PASSWORD_DEFAULT);
-    $emailU = $_POST['emailU'];
+    $emailU = trim($_POST['emailU'] ?? '');
     $rolU = $_POST['rolU'];
-    $fabrica_nombreU = $_POST['fabricaU'];
+    $fabricaId = filter_var($_POST['fabricaU'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($fabricaId === false) {
+        responderErrorUsuario('fabrica');
+    }
 
-    // Buscar ID de la fábrica por su nombre
-    $stmt = $conexion->prepare("SELECT id FROM fabricas WHERE nombre_fabrica = :nombre");
-    $stmt->bindParam(':nombre', $fabrica_nombreU);
+    // Comprobar que la fábrica seleccionada todavía existe.
+    $stmt = $conexion->prepare("SELECT id FROM fabricas WHERE id = :id");
+    $stmt->bindValue(':id', $fabricaId, PDO::PARAM_INT);
     $stmt->execute();
     $fabrica = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -33,11 +40,14 @@ if (isset($_POST['agregar'])) {
         $insert->bindParam(':email', $emailU);
         $insert->bindParam(':rol', $rolU);
         $insert->bindParam(':fabrica_id', $id_fabrica);
-        $insert->execute();
+        $errorCorreo = guardarUsuarioUnico($conexion, $insert, $emailU, $nombreU);
+        if ($errorCorreo !== null) {
+            responderErrorUsuario($errorCorreo);
+        }
 
         header("Location: ../listaUsuarios.php?guardado=ok&tipo=usuario");
         exit();
     } else {
-        echo "<script>alert('Error: Fábrica no encontrada');</script>";
+        responderErrorUsuario('fabrica');
     }
 }

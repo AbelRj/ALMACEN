@@ -1,7 +1,7 @@
 <?php
 include('templates/header.php'); ?>
 
-<form class="row g-3" id="formUsuario" method="POST" action="<?= $esEdicion ? 'crudU/editarU.php?id=' . $idEditar : 'crudU/agregarU.php' ?>">
+<form class="row g-3" id="formUsuario" method="POST" novalidate action="<?= $esEdicion ? 'crudU/editarU.php?id=' . $idEditar : 'crudU/agregarU.php' ?>">
   <div class="col-12">
     <label for="inputAddress" class="form-label">Nombre y Apellido</label>
     <input type="text" class="form-control" name="nombreyapellidoU" placeholder="Nombre y apellido"
@@ -35,18 +35,24 @@ include('templates/header.php'); ?>
     </div>
 </div>
   <div class="col-md-12">
-    <label for="inputCity" class="form-label">Correo Electronico</label>
-    <input type="email" class="form-control" name="emailU" placeholder="Correo electrónico"
-      value="<?= $usuarioActual['email'] ?? '' ?>">
+    <?php
+    require_once __DIR__ . '/crudU/correoUnico.php';
+    $mensajeCorreo = mensajeValidacionUsuario((string) ($_GET['errorCorreo'] ?? ''));
+    ?>
+    <label for="emailU" class="form-label">Correo electrónico</label>
+    <input type="email" class="form-control" id="emailU"
+      name="emailU" placeholder="Correo electrónico" required
+      data-error-correo="<?= htmlspecialchars($mensajeCorreo, ENT_QUOTES, 'UTF-8') ?>"
+      value="<?= htmlspecialchars($usuarioActual['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
   </div>
   <div class="col-md-4">
     <label for="inputState" class="form-label">Fabrica</label>
-    <select class="form-select" name="fabricaU">
-      <option>Seleccionar</option>
+    <select class="form-select" name="fabricaU" required>
+      <option value="">Seleccionar</option>
       <?php foreach ($fabricas as $fabrica): ?>
         <?php if (strtolower($fabrica['nombre_fabrica']) !== 'persona externa'): ?>
-          <option <?= (isset($usuarioActual['nombre_fabrica']) && $fabrica['nombre_fabrica'] == $usuarioActual['nombre_fabrica']) ? 'selected' : '' ?>>
-            <?= htmlspecialchars($fabrica['nombre_fabrica'], ENT_QUOTES, 'UTF-8') ?>
+          <option value="<?= (int) $fabrica['id'] ?>" <?= (int) ($usuarioActual['fabrica_id'] ?? 0) === (int) $fabrica['id'] ? 'selected' : '' ?>>
+            <?= str_replace(' ', '&nbsp;', htmlspecialchars($fabrica['nombre_fabrica'], ENT_QUOTES, 'UTF-8')) ?>
           </option>
         <?php endif; ?>
       <?php endforeach; ?>

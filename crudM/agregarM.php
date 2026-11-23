@@ -7,7 +7,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
   $nuevoDestinoId = $_POST['destino_id'];
   $proceso = $_POST['proceso'];
   $estadoH = $_POST['estadoH'];
-  $origen = $_POST['origen'];
   $enviadoA = $_POST['enviado_a'] ?? null;
 
   // Obtener el ID de fábrica actual (origen)
@@ -15,6 +14,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
   $stmtOrigen->bindParam(':id', $herramientaId, PDO::PARAM_INT);
   $stmtOrigen->execute();
   $origenId = $stmtOrigen->fetchColumn();
+  if ($origenId === false || $origenId === null) {
+    http_response_code(404);
+    exit('No se encontró la fábrica de origen de la herramienta.');
+  }
   if (empty($nuevoDestinoId)) {
     header("Location: ../movimientos.php?id=$herramientaId&error=sin_destino");
     exit();
@@ -52,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
     ");
     $stmtMovimiento->execute([
       ':herramienta_id' => $herramientaId,
-      ':origen' => $origen,
+      ':origen' => $origenId,
       ':destino' => $nuevoDestinoId,
       ':persona_destino' => $enviadoA,
       ':proceso' => $proceso,
@@ -96,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
     }
   // Obtener nombre de la fábrica origen para volver a ella
   $stmtFabrica = $conexion->prepare("SELECT nombre_fabrica FROM fabricas WHERE id = :id");
-  $stmtFabrica->execute([':id' => $origen]);
+  $stmtFabrica->execute([':id' => $origenId]);
   $fabricaNombre = urlencode(strtolower($stmtFabrica->fetchColumn() ?? ''));
 
   if ($esOtros && isset($_SESSION['rol']) && $_SESSION['rol'] === 'administrador') {

@@ -26,8 +26,7 @@ include('templates/header.php'); ?>
   <div class="col-sm-2">
     <label for="origenHerramienta" class="form-label">Origen:</label>
     <input type="text" class="form-control" id="origenHerramienta" placeholder="Origen"
-      value="<?= $herramientaActual['nombre_fabrica'] ?? '' ?>">
-    <input type="hidden" name="origen" value="<?= $herramientaActual['id_fabrica'] ?? '' ?>">
+      value="<?= htmlspecialchars($herramientaActual['nombre_fabrica'] ?? '', ENT_QUOTES, 'UTF-8') ?>" readonly>
   </div>
 
   <div class="col-sm-2">

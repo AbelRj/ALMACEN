@@ -29,7 +29,7 @@ $retiradas = $hRetiradas->fetchAll(PDO::FETCH_ASSOC);
           <td><?= htmlspecialchars($eliminado['codigo'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['estado'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['fabrica'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
-          <td><?= htmlspecialchars($eliminado['motivo'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
+          <td class="text-wrap text-break"><?= htmlspecialchars($eliminado['motivo'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['fecha_eliminacion'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($eliminado['eliminado_por'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
         </tr>
