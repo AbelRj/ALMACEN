@@ -1,6 +1,6 @@
 <?php
 $servidor = "localhost";
-$baseDeDatos = "ellenmoll_herramientas";
+$baseDeDatos = "ellenmoll";
 $usuario = "root";
 $contraseña = "";
 try {

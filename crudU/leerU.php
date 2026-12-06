@@ -1,7 +1,7 @@
 <?php
 // Consulta de usuarios
 $sentenciaUsuario = $conexion->prepare("
-    SELECT u.id, u.nombre_apellido,u.fecha_nacimiento,  u.nombre_usuario, u.rol, u.email, f.nombre_fabrica
+    SELECT u.id, u.nombre_apellido,u.fecha_nacimiento,  u.nombre_usuario, u.rol, u.email, u.foto_mime, u.estado, f.nombre_fabrica
     FROM usuarios u
     LEFT JOIN fabricas f ON u.fabrica_id = f.id
 ");
@@ -18,7 +18,7 @@ if (isset($_GET['id'])) {
     $idEditar = $_GET['id'];
 
     $consulta = $conexion->prepare("
-              SELECT u.*, f.nombre_fabrica 
+              SELECT u.id, u.nombre_apellido, u.fecha_nacimiento, u.nombre_usuario, u.email, u.rol, u.fabrica_id, u.telefono, u.redes_sociales, u.foto_mime, u.estado, f.nombre_fabrica
               FROM usuarios u 
               JOIN fabricas f ON u.fabrica_id = f.id 
               WHERE u.id = :id

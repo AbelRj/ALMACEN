@@ -71,9 +71,29 @@
         }
       });
 
+      function iniciarTablaConNombreFijo(selector, opciones) {
+        const tabla = $(selector);
+        if (!tabla.length) return;
+
+        const pantallaMovil = window.matchMedia('(max-width: 768px)');
+        const datos = tabla.DataTable({
+          ...opciones,
+          scrollX: true,
+          fixedColumns: { start: pantallaMovil.matches ? 1 : 0 },
+        });
+
+        pantallaMovil.addEventListener('change', (evento) => {
+          datos.fixedColumns().start(evento.matches ? 1 : 0);
+        });
+      }
+
+
       function initTablaHerramientas() {
 
         var mobile = window.innerWidth <= 768;
+        const anchoCodigo = document.querySelector('#tablaHerramientas .col-codigo-herramienta')
+          ? (mobile ? '150px' : '140px')
+          : '90px';
 
         $('#tablaHerramientas').DataTable({
 
@@ -93,7 +113,11 @@
 
           lengthMenu: [5, 10, 25, 50, 100],
 
-          columnDefs: [{
+          columnDefs: [
+            { targets: '.col-talla', width: '56px' },
+            { targets: '.col-foto', width: '62px', orderable: false },
+            { targets: '.col-acciones', width: '152px', orderable: false },
+            {
               targets: 0,
               width: mobile ? "150px" : "200px"
             },
@@ -102,12 +126,12 @@
               width: "350px"
             },
             {
-              targets: 2,
-              width: "90px"
+              targets: 3,
+              width: anchoCodigo
             },
             {
-              targets: 3,
-              width: "100px"
+              targets: 5,
+              width: "132px"
             }
           ],
 
@@ -142,20 +166,20 @@
 
 
             // Tercera columna
-            $('#tablaHerramientas th:nth-child(3), #tablaHerramientas td:nth-child(3)')
+            $('#tablaHerramientas th:nth-child(4), #tablaHerramientas td:nth-child(4)')
               .css($.extend({
-                "width": "90px",
-                "min-width": "90px",
-                "max-width": "90px"
+                "width": anchoCodigo,
+                "min-width": anchoCodigo,
+                "max-width": anchoCodigo
               }, wrap));
 
 
             // Cuarta columna
-            $('#tablaHerramientas th:nth-child(4), #tablaHerramientas td:nth-child(4)')
+            $('#tablaHerramientas th:nth-child(6), #tablaHerramientas td:nth-child(6)')
               .css($.extend({
-                "width": "100px",
-                "min-width": "100px",
-                "max-width": "100px"
+                "width": "132px",
+                "min-width": "132px",
+                "max-width": "132px"
               }, wrap));
 
 
@@ -192,14 +216,14 @@
         });
       }
 
-      $('#tablaUsuarios').DataTable({
+      iniciarTablaConNombreFijo('#tablaUsuarios', {
         autoWidth: false,
         language: {
           url: 'js/lenguaje.js'
         },
         pageLength: 5,
         lengthMenu: [5, 10, 25, 50, 100],
-        columnDefs: [{
+        columnDefs: [{ targets: '.col-foto', width: '62px', orderable: false }, { targets: 6, width: '152px', orderable: false }, {
             targets: 0,
             width: "150px",
             createdCell: function(td) {
@@ -207,20 +231,6 @@
                 "width": "150px",
                 "min-width": "150px",
                 "max-width": "150px",
-                "white-space": "normal",
-                "word-break": "break-word",
-                "overflow-wrap": "anywhere"
-              });
-            }
-          },
-          {
-            targets: 1,
-            width: "110px",
-            createdCell: function(td) {
-              $(td).css({
-                "width": "110px",
-                "min-width": "110px",
-                "max-width": "110px",
                 "white-space": "normal",
                 "word-break": "break-word",
                 "overflow-wrap": "anywhere"
@@ -257,20 +267,6 @@
           },
           {
             targets: 4,
-            width: "220px",
-            createdCell: function(td) {
-              $(td).css({
-                "width": "220px",
-                "min-width": "220px",
-                "max-width": "220px",
-                "white-space": "normal",
-                "word-break": "break-word",
-                "overflow-wrap": "anywhere"
-              });
-            }
-          },
-          {
-            targets: 5,
             width: "120px",
             createdCell: function(td) {
               $(td).css({
@@ -288,18 +284,8 @@
           document.getElementById('contenedorUsuarios').style.visibility = "visible";
         }
       });
-      $('#tablaFabricas').DataTable(opcionesComun('#tablaFabricas', 'contenedorFabricas'));
-      if ($('#tablaMovimientos').length) {
-        const pantallaMovil = window.matchMedia('(max-width: 768px)');
-        const movimientos = $('#tablaMovimientos').DataTable({
-          ...opcionesComun('#tablaMovimientos', 'contenedorMovimientos'),
-          fixedColumns: { start: pantallaMovil.matches ? 1 : 0 },
-        });
-
-        pantallaMovil.addEventListener('change', (evento) => {
-          movimientos.fixedColumns().start(evento.matches ? 1 : 0);
-        });
-      }
+      iniciarTablaConNombreFijo('#tablaFabricas', opcionesComun('#tablaFabricas', 'contenedorFabricas'));
+      iniciarTablaConNombreFijo('#tablaMovimientos', opcionesComun('#tablaMovimientos', 'contenedorMovimientos'));
 
     });
 
@@ -363,6 +349,11 @@
         return;
       }
 
+      if (formularioUsuario.elements.fotoU.files[0]?.size > 2 * 1024 * 1024) {
+        mostrarAdvertenciaUsuario('Sube una foto de hasta 2 MB.');
+        return;
+      }
+
       const botonGuardar = e.submitter ?? formularioUsuario.querySelector('button[type="submit"]');
       const datos = new FormData(formularioUsuario, botonGuardar);
       guardandoUsuario = true;
@@ -411,7 +402,7 @@
         !nombre.value ||
         !descripcion.value ||
         (cantidad && !cantidad.value) ||
-        !['bueno', 'malo'].includes(estado) ||
+        !['operativa', 'inoperativa'].includes(estado) ||
         (fabrica && !fabrica.value)
       ) {
         e.preventDefault();

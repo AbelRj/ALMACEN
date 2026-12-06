@@ -4,7 +4,7 @@ header('Content-Type: text/html; charset=UTF-8');
 session_start();
 //var_dump($_SESSION);
 if (isset($_SESSION["usuario"])) {
-  //echo "Usuario Activo: " . $_SESSION["usuario"];
+  //echo "Usuario Activo: " . $_SESSION["usuario"]; // Para depuración
   //echo "Rol del usuario: " . $_SESSION["rol"]; // Para depuración
 } else {
   header("location:login.php");
@@ -131,6 +131,8 @@ include('crudF/leerF.php');
       } else {
         $titulo = 'Movimientos de herramientas';
       }
+    } elseif ($paginaActual === 'verUsuario.php') {
+      $titulo = 'Detalle del usuario';
     } elseif ($paginaActual === 'listaUsuarios.php') {
       $titulo = 'Listado de usuarios';
     } elseif ($paginaActual === 'listaHerramientas.php' && isset($_GET['fabrica']) && $_GET['fabrica'] !== '') {

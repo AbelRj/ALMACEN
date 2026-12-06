@@ -41,7 +41,7 @@ $coloresDisponibles = [
 $coloresEstado = [];
 
 foreach ($datosEstado as $index => $fila) {
-  $labelsEstado[] = $fila['estado'];
+  $labelsEstado[] = etiquetaEstadoHerramienta($fila['estado']);
   $datosEstadoValores[] = $fila['cantidad'];
   $coloresEstado[] = $coloresDisponibles[$index % count($coloresDisponibles)];
 }

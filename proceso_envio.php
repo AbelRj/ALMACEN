@@ -25,7 +25,7 @@
       <?php foreach ($movimientos as $mov): ?>
         <tr>
           <td><?= htmlspecialchars($mov['nombre_herramienta'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
-          <td><?= htmlspecialchars($mov['estado'] ?? '---', ENT_QUOTES, 'UTF-8'); ?></td>
+          <td><?= htmlspecialchars(etiquetaEstadoHerramienta($mov['estado'] ?? '---'), ENT_QUOTES, 'UTF-8'); ?></td>
           <td><?= htmlspecialchars($mov['origen_nombre'] ?? '---', ENT_QUOTES, 'UTF-8'); ?></td>
           <td>
             <?php

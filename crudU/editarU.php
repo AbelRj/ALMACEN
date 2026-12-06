@@ -1,6 +1,7 @@
 <?php
 include("../bd.php");
 require __DIR__ . '/correoUnico.php';
+require_once __DIR__ . '/../crudH/fotos.php';
 
 $nombreyA = strtolower(trim($_POST['nombreyapellidoU']));
 $fechaU = $_POST['fechaU'];
@@ -41,9 +42,25 @@ $idFabrica = $fabricaRow['id'];
 // Comprobamos que venga el botón 'editar' y el parámetro 'id' por GET
 if (isset($_POST['editar']) && isset($_GET['id'])) {
     $id = $_GET['id'];
+    $contacto = leerContactoUsuario($_POST, $id);
+    $asignarContacto = '';
+    foreach (array_keys($contacto) as $columna) {
+        $asignarContacto .= ", $columna = :$columna";
+    }
+    try {
+        $foto = leerFotoHerramienta($_FILES['fotoU'] ?? null);
+    } catch (InvalidArgumentException $error) {
+        responderErrorUsuario('foto', $id, $error->getMessage());
+    }
+    $quitarFoto = $foto === null && ($_POST['quitarFoto'] ?? '') === '1';
+    $asignarFoto = match (true) {
+        $foto !== null => ', foto_mime = :foto_mime, foto_contenido = :foto_contenido',
+        $quitarFoto => ', foto_mime = NULL, foto_contenido = NULL',
+        default => '',
+    };
 
     $sentencia = $conexion->prepare("UPDATE usuarios SET nombre_apellido = :nombreyA, fecha_nacimiento = :fecha_nacimiento, 
-    nombre_usuario = :nombre_usuario, password = :password, email = :email, rol = :rol, fabrica_id = :fabrica_id WHERE id = :id");
+    nombre_usuario = :nombre_usuario, password = :password, email = :email, rol = :rol, fabrica_id = :fabrica_id$asignarFoto$asignarContacto WHERE id = :id");
     $sentencia->bindParam(':nombreyA', $nombreyA);
     $sentencia->bindParam(':fecha_nacimiento', $fechaU);
     $sentencia->bindParam(':nombre_usuario', $nombreU);
@@ -52,6 +69,13 @@ if (isset($_POST['editar']) && isset($_GET['id'])) {
     $sentencia->bindParam(':rol', $rolU);
     $sentencia->bindParam(':fabrica_id', $idFabrica);
     $sentencia->bindParam(':id', $id);
+    if ($foto !== null) {
+        $sentencia->bindValue(':foto_mime', $foto['mime']);
+        $sentencia->bindValue(':foto_contenido', $foto['contenido'], PDO::PARAM_LOB);
+    }
+    foreach ($contacto as $columna => $valor) {
+        $sentencia->bindValue(':' . $columna, $valor);
+    }
     $errorCorreo = guardarUsuarioUnico($conexion, $sentencia, $emailU, $nombreU, $id);
     if ($errorCorreo !== null) {
         responderErrorUsuario($errorCorreo, $id);

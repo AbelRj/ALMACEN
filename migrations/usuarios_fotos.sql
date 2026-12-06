@@ -1,0 +1,3 @@
+ALTER TABLE usuarios
+    ADD COLUMN foto_mime VARCHAR(32) NULL DEFAULT NULL,
+    ADD COLUMN foto_contenido MEDIUMBLOB NULL;

@@ -18,8 +18,8 @@ include('templates/header.php'); ?>
   <div class="col-sm-2">
     <label for="origenHerramienta" class="form-label">Estado</label>
     <select class="form-select" name="estadoH">
-      <option <?= (isset($herramientaActual['estado']) && $herramientaActual['estado'] == 'bueno') ? 'selected' : '' ?> value="bueno">Bueno</option>
-      <option <?= (isset($herramientaActual['estado']) && $herramientaActual['estado'] == 'malo') ? 'selected' : '' ?> value="malo">Malo</option>
+      <option <?= (isset($herramientaActual['estado']) && $herramientaActual['estado'] == 'operativa') ? 'selected' : '' ?> value="operativa">Operativa</option>
+      <option <?= (isset($herramientaActual['estado']) && $herramientaActual['estado'] == 'inoperativa') ? 'selected' : '' ?> value="inoperativa">Inoperativa</option>
     </select>
   </div>
 
@@ -58,6 +58,7 @@ include('templates/header.php'); ?>
 
   <div class="col-12 text-center">
     <button type="submit" class="btn btn-primary mt-2" name="mover">Enviar</button>
+    <a href="listaHerramientas.php" class="btn btn-secondary mt-2">Cancelar</a>
   </div>
 </form>
 

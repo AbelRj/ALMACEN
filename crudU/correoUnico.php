@@ -7,24 +7,29 @@ function mensajeValidacionUsuario(string $codigo): string
         'usuarioDuplicado' => 'Este nombre de usuario ya está registrado. Elige otro.',
         'duplicado' => 'Este correo ya está en uso.',
         'invalido' => 'Ingresa un correo electrónico válido.',
+        'telefonoU' => 'El teléfono puede tener hasta 32 caracteres.',
+        'redesSocialesU' => 'Las redes sociales pueden tener hasta 500 caracteres.',
+        'foto' => 'Sube una foto JPG, PNG o WebP de hasta 2 MB.',
         'ocupado' => 'No se pudo comprobar el correo en este momento. Inténtalo nuevamente.',
         'fabrica' => 'La fábrica seleccionada no está disponible. Selecciona otra.',
         default => '',
     };
 }
 
-function responderErrorUsuario(string $codigo, ?string $id = null): never
+function responderErrorUsuario(string $codigo, ?string $id = null, ?string $mensaje = null): never
 {
     if (($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') {
         $campo = match ($codigo) {
             'usuarioDuplicado' => 'nombreU',
             'espacios' => 'passwordU',
             'fabrica' => 'fabricaU',
+            'foto' => 'fotoUsuario',
+            'telefonoU', 'redesSocialesU' => $codigo,
             default => 'emailU',
         };
         http_response_code(422);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['mensaje' => mensajeValidacionUsuario($codigo), 'campo' => $campo], JSON_THROW_ON_ERROR);
+        echo json_encode(['mensaje' => $mensaje ?? mensajeValidacionUsuario($codigo), 'campo' => $campo], JSON_THROW_ON_ERROR);
         exit();
     }
 
@@ -34,6 +39,23 @@ function responderErrorUsuario(string $codigo, ?string $id = null): never
     }
     header('Location: ../formularioUsuario.php?' . http_build_query($parametros), true, 303);
     exit();
+}
+
+function leerContactoUsuario(array $datos, ?string $id = null): array
+{
+    $contacto = [];
+    foreach (['telefono' => ['telefonoU', 32], 'redes_sociales' => ['redesSocialesU', 500]] as $columna => [$campo, $maximo]) {
+        if (!array_key_exists($campo, $datos)) {
+            continue;
+        }
+        $valor = $datos[$campo];
+        if (!is_string($valor) || mb_strlen(trim($valor)) > $maximo) {
+            responderErrorUsuario($campo, $id);
+        }
+        $valor = trim($valor);
+        $contacto[$columna] = $valor === '' ? null : $valor;
+    }
+    return $contacto;
 }
 
 function guardarUsuarioUnico(

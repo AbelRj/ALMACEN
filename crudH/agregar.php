@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../bd.php';
 require __DIR__ . '/codigoUnico.php';
+require __DIR__ . '/fotos.php';
 
 if (!isset($_POST['agregar'])) {
     exit();
@@ -29,8 +30,23 @@ if ($cantidad === false || !is_array($codigos) || !array_is_list($codigos) || co
     errorAltaHerramienta('Ingresa una cantidad de 1 a 200 y revisa los campos de código.');
 }
 
+$tallas = $_POST['tallasH'] ?? array_fill(0, $cantidad, '');
+if (!is_array($tallas) || !array_is_list($tallas) || count($tallas) !== $cantidad) {
+    errorAltaHerramienta('Revisa los campos de talla de cada unidad.');
+}
+foreach ($tallas as $indice => $talla) {
+    if (!is_string($talla) || mb_strlen($talla) > 30) {
+        errorAltaHerramienta('La talla debe tener hasta 30 caracteres.');
+    }
+    $talla = mb_strtoupper(trim($talla));
+    if (mb_strlen($talla) > 30) {
+        errorAltaHerramienta('La talla debe tener hasta 30 caracteres.');
+    }
+    $tallas[$indice] = $talla === '' ? null : $talla;
+}
+
 $codigosUsados = [];
-foreach ($codigos as &$codigo) {
+foreach ($codigos as $indice => &$codigo) {
     if (!is_string($codigo) || mb_strlen($codigo) > 250) {
         errorAltaHerramienta('Cada código debe tener hasta 250 caracteres.');
     }
@@ -39,6 +55,9 @@ foreach ($codigos as &$codigo) {
     if ($codigo === '') {
         $codigo = null;
         continue;
+    }
+    if ($tallas[$indice] !== null) {
+        errorAltaHerramienta('La unidad ' . ($indice + 1) . ' puede tener código o talla, pero no ambos.');
     }
     $codigoComparacion = mb_strtoupper($codigo);
     if (isset($codigosUsados[$codigoComparacion])) {
@@ -51,7 +70,7 @@ unset($codigo);
 $nombre = strtoupper(trim($_POST['nombreH'] ?? ''));
 $descripcion = trim($_POST['descripcionH'] ?? '');
 $estado = $_POST['estadoH'] ?? '';
-if ($nombre === '' || $descripcion === '' || !in_array($estado, ['bueno', 'malo'], true)) {
+if ($nombre === '' || $descripcion === '' || !in_array($estado, ['operativa', 'inoperativa'], true)) {
     errorAltaHerramienta('Completa el nombre, la descripción y el estado.');
 }
 
@@ -63,14 +82,21 @@ if ($idFabrica === false) {
 }
 
 try {
-    $mensaje = conBloqueoCodigos($conexion, function () use ($conexion, $codigos, $nombre, $descripcion, $estado, $idFabrica): ?string {
+    $foto = leerFotoHerramienta($_FILES['fotoH'] ?? null);
+} catch (InvalidArgumentException $error) {
+    errorAltaHerramienta($error->getMessage());
+}
+
+try {
+    $mensaje = conBloqueoCodigos($conexion, function () use ($conexion, $codigos, $tallas, $nombre, $descripcion, $estado, $idFabrica, $foto): ?string {
         $conexion->beginTransaction();
         try {
+            $fotoId = $foto === null ? null : insertarFotoHerramienta($conexion, $foto);
             $insertar = $conexion->prepare("
-                INSERT INTO herramientas (nombre_herramienta, descripcion, codigo, estado, id_fabrica)
-                VALUES (:nombre, :descripcion, :codigo, :estado, :fabrica)
+                INSERT INTO herramientas (nombre_herramienta, descripcion, codigo, talla, estado, id_fabrica, foto_id)
+                VALUES (:nombre, :descripcion, :codigo, :talla, :estado, :fabrica, :foto)
             ");
-            foreach ($codigos as $codigo) {
+            foreach ($codigos as $indice => $codigo) {
                 if (codigoHerramientaEnUso($conexion, $codigo)) {
                     $conexion->rollBack();
                     return 'Este código ya está en uso.';
@@ -79,8 +105,10 @@ try {
                     'nombre' => $nombre,
                     'descripcion' => $descripcion,
                     'codigo' => $codigo,
+                    'talla' => $tallas[$indice],
                     'estado' => $estado,
                     'fabrica' => $idFabrica,
+                    'foto' => $fotoId,
                 ]);
             }
             $conexion->commit();

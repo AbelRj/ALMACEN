@@ -6,7 +6,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
   $herramientaId = $_POST['id_herramienta'];
   $nuevoDestinoId = $_POST['destino_id'];
   $proceso = $_POST['proceso'];
-  $estadoH = $_POST['estadoH'];
+  $estadoH = $_POST['estadoH'] ?? '';
+  if (!in_array($estadoH, ['operativa', 'inoperativa'], true)) {
+    http_response_code(422);
+    exit('Selecciona un estado válido.');
+  }
   $enviadoA = $_POST['enviado_a'] ?? null;
 
   // Obtener el ID de fábrica actual (origen)

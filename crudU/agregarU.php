@@ -1,6 +1,7 @@
 <?php
 include("../bd.php");
 require __DIR__ . '/correoUnico.php';
+require_once __DIR__ . '/../crudH/fotos.php';
 /* AGREGAR USUARIO */
 
 if (isset($_POST['agregar'])) {
@@ -13,6 +14,7 @@ if (isset($_POST['agregar'])) {
     }
     $passwordU = password_hash($passwordPlano, PASSWORD_DEFAULT);
     $emailU = trim($_POST['emailU'] ?? '');
+    $contacto = leerContactoUsuario($_POST);
     $rolU = $_POST['rolU'];
     $fabricaId = filter_var($_POST['fabricaU'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if ($fabricaId === false) {
@@ -28,10 +30,16 @@ if (isset($_POST['agregar'])) {
     if ($fabrica) {
         $id_fabrica = $fabrica['id'];
 
-        // Insertar herramienta
+        try {
+            $foto = leerFotoHerramienta($_FILES['fotoU'] ?? null);
+        } catch (InvalidArgumentException $error) {
+            responderErrorUsuario('foto', null, $error->getMessage());
+        }
+
+        // Insertar usuario
         $insert = $conexion->prepare("
-            INSERT INTO usuarios (nombre_apellido, fecha_nacimiento, nombre_usuario, password, email, rol, fabrica_id)
-            VALUES (:nombre_apellido, :fecha_nacimiento, :nombre_usuario, :password, :email, :rol, :fabrica_id)
+            INSERT INTO usuarios (nombre_apellido, fecha_nacimiento, nombre_usuario, password, email, rol, fabrica_id, foto_mime, foto_contenido, telefono, redes_sociales)
+            VALUES (:nombre_apellido, :fecha_nacimiento, :nombre_usuario, :password, :email, :rol, :fabrica_id, :foto_mime, :foto_contenido, :telefono, :redes_sociales)
         ");
         $insert->bindParam(':nombre_apellido', $nombreyA);
         $insert->bindParam(':fecha_nacimiento', $fechaU);
@@ -40,6 +48,10 @@ if (isset($_POST['agregar'])) {
         $insert->bindParam(':email', $emailU);
         $insert->bindParam(':rol', $rolU);
         $insert->bindParam(':fabrica_id', $id_fabrica);
+        $insert->bindValue(':foto_mime', $foto['mime'] ?? null);
+        $insert->bindValue(':foto_contenido', $foto['contenido'] ?? null, $foto === null ? PDO::PARAM_NULL : PDO::PARAM_LOB);
+        $insert->bindValue(':telefono', $contacto['telefono'] ?? null);
+        $insert->bindValue(':redes_sociales', $contacto['redes_sociales'] ?? null);
         $errorCorreo = guardarUsuarioUnico($conexion, $insert, $emailU, $nombreU);
         if ($errorCorreo !== null) {
             responderErrorUsuario($errorCorreo);

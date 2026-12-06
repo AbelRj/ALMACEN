@@ -1,5 +1,14 @@
 <?php
 
+function etiquetaEstadoHerramienta(string $estado): string
+{
+    return match ($estado) {
+        'operativa' => 'Operativa',
+        'inoperativa' => 'Inoperativa',
+        default => $estado,
+    };
+}
+
 /*ESTO SIRVE PARA CUANDO HAGA CLICK EN CUALQUIER FABRICA DEL MENU, APARESCA SOLO LAS HERRAMIENTAS DE DICHA FABRICA*/
 $fabrica = isset($_GET['fabrica']) ? $_GET['fabrica'] : null;
 if ($fabrica) {

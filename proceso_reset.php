@@ -9,7 +9,7 @@ if (isset($_GET['token'])) {
   $token = $_GET['token'];
 
   // ¿Existe el token?
-  $stmt = $conexion->prepare("SELECT * FROM usuarios WHERE token_reset = ?");
+  $stmt = $conexion->prepare("SELECT id FROM usuarios WHERE token_reset = ?");
   $stmt->execute([$token]);
   $user = $stmt->fetch(PDO::FETCH_ASSOC);
 

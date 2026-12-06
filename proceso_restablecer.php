@@ -21,7 +21,7 @@ if ($_POST) {
   } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $error = 'Debe ingresar un correo electrónico válido.';
   } else {
-    $sql = "SELECT * FROM usuarios WHERE email = ?";
+    $sql = "SELECT id FROM usuarios WHERE email = ?";
     $stmt = $conexion->prepare($sql);
     $stmt->bindParam(1, $email);
     $stmt->execute();
