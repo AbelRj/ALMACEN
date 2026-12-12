@@ -1,15 +1,34 @@
 <?php
 include("../bd.php");
-session_start(); // Asegúrate de tener la sesión iniciada
+require_once __DIR__ . '/../sesion.php';
+exigirSesionVigente($conexion, '../login.php');
 
-if (isset($_GET['id'])) {
-    $idMovimiento = $_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    exit();
+}
+
+$token = $_POST['csrf_envio'] ?? null;
+if (!is_string($token) || !isset($_SESSION['csrf_envio']) || !hash_equals($_SESSION['csrf_envio'], $token)) {
+    http_response_code(403);
+    exit('La solicitud no es válida.');
+}
+
+if (isset($_POST['id'])) {
+    $idMovimiento = $_POST['id'];
 
     // 1. Obtener los datos del movimiento
-    $stmtDatos = $conexion->prepare("SELECT herramienta_id, destino FROM movimientos WHERE id = :id");
+    $stmtDatos = $conexion->prepare("SELECT herramienta_id, destino FROM movimientos WHERE id = :id AND proceso = 'pendiente'");
     $stmtDatos->bindParam(':id', $idMovimiento, PDO::PARAM_INT);
     $stmtDatos->execute();
     $movimiento = $stmtDatos->fetch(PDO::FETCH_ASSOC);
+
+    if ($movimiento && ($_SESSION['rol'] ?? '') === 'supervisor'
+        && (empty($_SESSION['fabrica_id']) || (int) $_SESSION['fabrica_id'] !== (int) $movimiento['destino'])) {
+        http_response_code(403);
+        exit('Solo puedes aprobar envíos destinados a tu fábrica.');
+    }
 
     if ($movimiento) {
         $herramientaId = $movimiento['herramienta_id'];
@@ -22,17 +41,23 @@ if (isset($_GET['id'])) {
         $stmt = $conexion->prepare("
             UPDATE movimientos 
             SET proceso = 'enviado', aprobado_por = :aprobado_por 
-            WHERE id = :id
+            WHERE id = :id AND proceso = 'pendiente' AND destino = :destino
         ");
         $stmt->execute([
             ':aprobado_por' => $usuarioAdmin,
+            ':destino' => $nuevoDestinoId,
             ':id' => $idMovimiento
         ]);
+
+        if ($stmt->rowCount() !== 1) {
+            header('Location: ../proceso_envio.php?envio_no_disponible=1', true, 303);
+            exit();
+        }
 
         // 4. Actualizar la fábrica actual de la herramienta
         $stmtActualizar = $conexion->prepare("
             UPDATE herramientas 
-            SET id_fabrica = :nuevo_id 
+            SET id_fabrica = :nuevo_id
             WHERE id = :id
         ");
         $stmtActualizar->execute([
@@ -60,7 +85,8 @@ if (isset($_GET['id'])) {
         header("Location: ../proceso_envio.php?editado=ok&tipo=enviado");
         exit();
     } else {
-        echo "Movimiento no encontrado.";
+        header('Location: ../proceso_envio.php?envio_no_disponible=1', true, 303);
+        exit();
     }
 } else {
     echo "ID no proporcionado.";

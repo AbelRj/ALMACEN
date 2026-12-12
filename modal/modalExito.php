@@ -5,6 +5,7 @@
     'herramienta' => 'La herramienta',
     'usuario' => 'El usuario',
     'fabrica' => 'La fábrica',
+    'destino_envio' => 'El destino del envío',
     'movimiento' => 'El proceso de envio',
     default => 'El registro'
   };

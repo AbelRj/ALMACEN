@@ -21,7 +21,7 @@ if ($_POST) {
   } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $error = 'Debe ingresar un correo electrónico válido.';
   } else {
-    $sql = "SELECT id FROM usuarios WHERE email = ?";
+    $sql = "SELECT u.id FROM usuarios u JOIN personal p ON p.id = u.personal_id WHERE p.email = ?";
     $stmt = $conexion->prepare($sql);
     $stmt->bindParam(1, $email);
     $stmt->execute();
@@ -29,10 +29,10 @@ if ($_POST) {
 
     if ($user) {
       $token = bin2hex(random_bytes(50));
-      $sql = "UPDATE usuarios SET token_reset = ? WHERE email = ?";
+      $sql = "UPDATE usuarios SET token_reset = ? WHERE id = ?";
       $stmt = $conexion->prepare($sql);
       $stmt->bindParam(1, $token);
-      $stmt->bindParam(2, $email);
+      $stmt->bindValue(2, $user['id'], PDO::PARAM_INT);
       $stmt->execute();
 
       $mail = new PHPMailer(true);

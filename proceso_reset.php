@@ -1,11 +1,12 @@
 <?php
 include("bd.php");
+require_once __DIR__ . '/crudU/correoUnico.php';
 
 $mostrarModalExito  = false;
 $mostrarModalError  = false;
 $mensajeError       = '';
 
-if (isset($_GET['token'])) {
+if (isset($_GET['token']) && is_string($_GET['token']) && $_GET['token'] !== '') {
   $token = $_GET['token'];
 
   // ¿Existe el token?
@@ -22,11 +23,14 @@ if (isset($_GET['token'])) {
     $clavePlano = $_POST['newPassword'] ?? '';
 
     // Validación: campo vacío
-    if ($clavePlano === '') {
+    if (!is_string($clavePlano) || $clavePlano === '') {
       $mensajeError      = 'Debes introducir una nueva contraseña.';
       $mostrarModalError = true;
     } elseif (preg_match('/[\s\p{Z}]/u', $clavePlano)) {
       $mensajeError = 'La contraseña no puede contener espacios.';
+      $mostrarModalError = true;
+    } elseif (!cumpleRequisitosClaveUsuario($clavePlano)) {
+      $mensajeError = mensajeValidacionUsuario('requisitosClave');
       $mostrarModalError = true;
     } else {
       $claveHash = password_hash($clavePlano, PASSWORD_DEFAULT);

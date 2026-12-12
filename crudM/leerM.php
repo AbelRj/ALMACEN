@@ -4,12 +4,12 @@
 $rol = $_SESSION['rol'] ?? null;
 $fabricaSesion = $_SESSION['fabrica_id'] ?? null;
 
-if ($rol === 'supervisor' && $fabricaSesion) {
+if ($rol === 'supervisor') {
   // Supervisores solo ven los envíos pendientes dirigidos a su fábrica
   $sentenciaMov = $conexion->prepare("
     SELECT m.*, 
           h.nombre_herramienta,
-          h.estado, 
+          h.codigo, h.talla, h.estado,
           f_origen.nombre_fabrica AS origen_nombre, 
           f_destino.nombre_fabrica AS destino_nombre
     FROM movimientos m
@@ -24,7 +24,7 @@ if ($rol === 'supervisor' && $fabricaSesion) {
   $sentenciaMov = $conexion->prepare("
     SELECT m.*, 
           h.nombre_herramienta,
-          h.estado, 
+          h.codigo, h.talla, h.estado,
           f_origen.nombre_fabrica AS origen_nombre, 
           f_destino.nombre_fabrica AS destino_nombre
     FROM movimientos m

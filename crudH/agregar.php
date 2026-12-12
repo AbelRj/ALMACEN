@@ -1,5 +1,8 @@
 <?php
 require __DIR__ . '/../bd.php';
+require_once __DIR__ . '/../sesion.php';
+exigirSesionVigente($conexion, '../login.php');
+session_write_close();
 require __DIR__ . '/codigoUnico.php';
 require __DIR__ . '/fotos.php';
 
@@ -67,9 +70,21 @@ foreach ($codigos as $indice => &$codigo) {
 }
 unset($codigo);
 
-$nombre = strtoupper(trim($_POST['nombreH'] ?? ''));
+$nombre = mb_strtoupper(trim($_POST['nombreH'] ?? ''));
 $descripcion = trim($_POST['descripcionH'] ?? '');
 $estado = $_POST['estadoH'] ?? '';
+$marca = $_POST['marcaH'] ?? '';
+if (!is_string($marca) || mb_strlen(trim($marca)) > 100) {
+    errorAltaHerramienta('La marca debe tener hasta 100 caracteres.');
+}
+$marca = trim($marca);
+$marca = $marca === '' ? null : $marca;
+$modelo = $_POST['modeloH'] ?? '';
+if (!is_string($modelo) || mb_strlen(trim($modelo)) > 100) {
+    errorAltaHerramienta('El modelo debe tener hasta 100 caracteres.');
+}
+$modelo = trim($modelo);
+$modelo = $modelo === '' ? null : $modelo;
 if ($nombre === '' || $descripcion === '' || !in_array($estado, ['operativa', 'inoperativa'], true)) {
     errorAltaHerramienta('Completa el nombre, la descripción y el estado.');
 }
@@ -88,13 +103,13 @@ try {
 }
 
 try {
-    $mensaje = conBloqueoCodigos($conexion, function () use ($conexion, $codigos, $tallas, $nombre, $descripcion, $estado, $idFabrica, $foto): ?string {
+    $mensaje = conBloqueoCodigos($conexion, function () use ($conexion, $codigos, $tallas, $nombre, $descripcion, $marca, $modelo, $estado, $idFabrica, $foto): ?string {
         $conexion->beginTransaction();
         try {
             $fotoId = $foto === null ? null : insertarFotoHerramienta($conexion, $foto);
             $insertar = $conexion->prepare("
-                INSERT INTO herramientas (nombre_herramienta, descripcion, codigo, talla, estado, id_fabrica, foto_id)
-                VALUES (:nombre, :descripcion, :codigo, :talla, :estado, :fabrica, :foto)
+                INSERT INTO herramientas (nombre_herramienta, descripcion, marca, modelo, codigo, talla, estado, id_fabrica, foto_id)
+                VALUES (:nombre, :descripcion, :marca, :modelo, :codigo, :talla, :estado, :fabrica, :foto)
             ");
             foreach ($codigos as $indice => $codigo) {
                 if (codigoHerramientaEnUso($conexion, $codigo)) {
@@ -104,6 +119,8 @@ try {
                 $insertar->execute([
                     'nombre' => $nombre,
                     'descripcion' => $descripcion,
+                    'marca' => $marca,
+                    'modelo' => $modelo,
                     'codigo' => $codigo,
                     'talla' => $tallas[$indice],
                     'estado' => $estado,

@@ -106,12 +106,12 @@ if ($usuarioActual):
         <p class="text-secondary text-center text-break mb-4"><?= $escapar($usuarioActual['nombre_usuario'] ?: '—') ?></p>
         <dl class="mb-0">
           <div class="border-top py-2 d-flex justify-content-between gap-3">
-            <dt>Rol</dt>
-            <dd class="mb-0 text-end"><?= $escapar(ucfirst($usuarioActual['rol'] ?? '') ?: '—') ?></dd>
+            <dt>Cargo</dt>
+            <dd class="mb-0 text-end"><?= $escapar(ucfirst($usuarioActual['cargo'] ?? '') ?: '—') ?></dd>
           </div>
           <div class="border-top py-2 d-flex justify-content-between gap-3">
             <dt>Fábrica</dt>
-            <dd class="mb-0 text-end ficha-usuario-fabrica"><?= $escapar($usuarioActual['nombre_fabrica'] ?: '—') ?></dd>
+            <dd class="mb-0 text-end ficha-usuario-fabrica"><?= $escapar($usuarioActual['nombre_fabrica'] ?: 'SIN ASIGNACIÓN') ?></dd>
           </div>
           <div class="border-top pt-2 d-flex justify-content-between gap-3">
             <dt>Estado</dt>

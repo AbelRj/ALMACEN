@@ -31,7 +31,7 @@
           if (textoSeleccionado === 'persona externa') {
             campoEnviadoA.style.display = 'block';
 
-            if (ROL_USUARIO === 'administrador') {
+            if (ROL_USUARIO === 'administrador' && !selectDestino.hasAttribute('data-edicion')) {
               inputProceso.value = 'enviado';
             } else {
               inputProceso.value = 'pendiente';
@@ -41,6 +41,7 @@
             inputProceso.value = 'pendiente';
           }
         });
+        if (selectDestino.hasAttribute('data-edicion')) selectDestino.dispatchEvent(new Event('change'));
       }
     });
 
@@ -51,13 +52,17 @@
       const navbarMenu = document.getElementById("navbarNav");
 
       toggleBtn.addEventListener("click", function() {
-        navbarMenu.classList.toggle("show");
+        const abierto = navbarMenu.classList.toggle("show");
+        toggleBtn.setAttribute("aria-expanded", String(abierto));
       });
     });
 
 
     // Configuración general para tablas DataTables con scroll y traducción
     $(document).ready(function() {
+      $(document).on('init.dt', function(evento, configuracion) {
+        $(configuracion.nTableWrapper).find('input[type="search"]').attr('autocomplete', 'off');
+      });
 
       const opcionesComun = (idTabla, contenedorId) => ({
         scrollX: true,
@@ -114,6 +119,7 @@
           lengthMenu: [5, 10, 25, 50, 100],
 
           columnDefs: [
+            { targets: '.col-marca, .col-modelo', width: '85px' },
             { targets: '.col-talla', width: '56px' },
             { targets: '.col-foto', width: '62px', orderable: false },
             { targets: '.col-acciones', width: '152px', orderable: false },
@@ -123,14 +129,14 @@
             },
             {
               targets: 1,
-              width: "350px"
-            },
-            {
-              targets: 3,
-              width: anchoCodigo
+              width: "220px"
             },
             {
               targets: 5,
+              width: anchoCodigo
+            },
+            {
+              targets: 7,
               width: "132px"
             }
           ],
@@ -159,14 +165,14 @@
             // Segunda columna
             $('#tablaHerramientas th:nth-child(2), #tablaHerramientas td:nth-child(2)')
               .css($.extend({
-                "width": "350px",
-                "min-width": "350px",
-                "max-width": "350px"
+                "width": "220px",
+                "min-width": "220px",
+                "max-width": "220px"
               }, wrap));
 
 
             // Tercera columna
-            $('#tablaHerramientas th:nth-child(4), #tablaHerramientas td:nth-child(4)')
+            $('#tablaHerramientas th:nth-child(6), #tablaHerramientas td:nth-child(6)')
               .css($.extend({
                 "width": anchoCodigo,
                 "min-width": anchoCodigo,
@@ -175,7 +181,7 @@
 
 
             // Cuarta columna
-            $('#tablaHerramientas th:nth-child(6), #tablaHerramientas td:nth-child(6)')
+            $('#tablaHerramientas th:nth-child(8), #tablaHerramientas td:nth-child(8)')
               .css($.extend({
                 "width": "132px",
                 "min-width": "132px",
@@ -197,6 +203,10 @@
             document.getElementById('contenedorHerramientas')
               .style.visibility = "visible";
 
+            const fabrica = new URLSearchParams(window.location.search).get('fabrica');
+            const url = new URL('crudH/filasListado.php', window.location.href);
+            if (fabrica) url.searchParams.set('fabrica', fabrica);
+            sincronizarFilas(this.api(), url);
           }
 
         });
@@ -223,7 +233,7 @@
         },
         pageLength: 5,
         lengthMenu: [5, 10, 25, 50, 100],
-        columnDefs: [{ targets: '.col-foto', width: '62px', orderable: false }, { targets: 6, width: '152px', orderable: false }, {
+        columnDefs: [{ targets: '.col-foto', width: '62px', orderable: false }, { targets: -1, width: '152px', orderable: false }, {
             targets: 0,
             width: "150px",
             createdCell: function(td) {
@@ -284,8 +294,80 @@
           document.getElementById('contenedorUsuarios').style.visibility = "visible";
         }
       });
+      iniciarTablaConNombreFijo('#tablaRetiradas', {
+        ...opcionesComun('#tablaRetiradas', 'contenedorRetiradas'),
+        autoWidth: false,
+        columnDefs: [
+          { targets: [0, 1], width: '9%' },
+          { targets: [2, 3], width: '7%' },
+          { targets: 4, width: '64px', orderable: false },
+          { targets: [5, 7, 8, 12], width: '7%' },
+          { targets: 6, width: '60px' },
+          { targets: [9, 10], width: '9%' },
+          { targets: 11, width: '10%' }
+        ]
+      });
+
       iniciarTablaConNombreFijo('#tablaFabricas', opcionesComun('#tablaFabricas', 'contenedorFabricas'));
-      iniciarTablaConNombreFijo('#tablaMovimientos', opcionesComun('#tablaMovimientos', 'contenedorMovimientos'));
+      const opcionesEnvios = opcionesComun('#tablaMovimientos', 'contenedorMovimientos');
+      iniciarTablaConNombreFijo('#tablaMovimientos', {
+        ...opcionesEnvios,
+        initComplete: function() {
+          opcionesEnvios.initComplete();
+          sincronizarFilas(this.api(), 'crudM/pendientes.php', document.getElementById('accionesEnvios'));
+        }
+      });
+
+      function sincronizarFilas(tabla, url, acciones = null) {
+        let actualizando = false;
+        let activa = true;
+        let ultimasFilas = null;
+        const pausada = () => document.hidden || Boolean(document.querySelector('.modal.show, .modal[aria-modal="true"]'));
+
+        async function actualizar() {
+          if (!activa || pausada() || actualizando) return;
+          actualizando = true;
+          try {
+            const respuesta = await fetch(url, { cache: 'no-store' });
+            if (respuesta.status === 401) {
+              detener();
+              return;
+            }
+            if (!respuesta.ok) return;
+            const html = await respuesta.text();
+            if (!activa || pausada() || html === ultimasFilas) return;
+
+            const cuerpo = document.createElement('tbody');
+            cuerpo.innerHTML = html;
+            const filas = Array.from(cuerpo.rows);
+            const pagina = tabla.page();
+            const scroll = tabla.table().container().querySelector('.dt-scroll-body');
+            const izquierda = scroll?.scrollLeft ?? 0;
+            tabla.clear().rows.add(filas).draw(false);
+            const ultimaPagina = Math.max(0, tabla.page.info().pages - 1);
+            const paginaValida = Math.min(pagina, ultimaPagina);
+            if (tabla.page() !== paginaValida) tabla.page(paginaValida).draw('page');
+            if (scroll) scroll.scrollLeft = izquierda;
+
+            if (acciones) acciones.hidden = filas.length === 0;
+            ultimasFilas = html;
+          } catch {
+            // La próxima consulta vuelve a intentar la actualización.
+          } finally {
+            actualizando = false;
+          }
+        }
+
+        const intervalo = window.setInterval(actualizar, 5000);
+        document.addEventListener('visibilitychange', actualizar);
+        $(tabla.table().node()).one('destroy.dt', detener);
+
+        function detener() {
+          activa = false;
+          window.clearInterval(intervalo);
+          document.removeEventListener('visibilitychange', actualizar);
+        }
+      }
 
     });
 
@@ -312,6 +394,81 @@
 
     const formularioUsuario = document.getElementById('formUsuario');
     let guardandoUsuario = false;
+    const selectorPersonal = formularioUsuario?.elements.personal_id;
+    if (selectorPersonal) {
+      const buscar = document.getElementById('buscarPersonal');
+      const resultados = document.getElementById('resultadosPersonal');
+      const estado = document.getElementById('estadoBuscarPersonal');
+      const personaNueva = document.getElementById('usarPersonaNueva');
+      const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+      const personas = Array.from(selectorPersonal.options).slice(1).map(opcion => ({
+        id: opcion.value,
+        nombre: opcion.textContent.trim(),
+        texto: normalizar(opcion.textContent)
+      }));
+
+      buscar.addEventListener('input', () => {
+        const consulta = normalizar(buscar.value);
+        resultados.replaceChildren();
+        const coincidencias = consulta
+          ? personas.filter(persona => consulta.split(/\s+/).every(palabra => persona.texto.includes(palabra)))
+          : [];
+        for (const persona of coincidencias.slice(0, 8)) {
+          const opcion = document.createElement('button');
+          opcion.type = 'button';
+          opcion.className = 'list-group-item list-group-item-action';
+          opcion.textContent = persona.nombre;
+          opcion.addEventListener('click', () => {
+            selectorPersonal.value = persona.id;
+            selectorPersonal.dispatchEvent(new Event('change'));
+            buscar.value = persona.nombre;
+            buscar.readOnly = true;
+            personaNueva.hidden = false;
+            resultados.replaceChildren();
+            resultados.hidden = true;
+            estado.textContent = 'Ficha seleccionada.';
+            buscar.focus();
+          });
+          resultados.append(opcion);
+        }
+        resultados.hidden = !coincidencias.length;
+        estado.textContent = !consulta ? '' : !coincidencias.length ? 'No se encontraron coincidencias.'
+          : coincidencias.length > 8 ? 'Hay más coincidencias. Escribe un nombre más específico.' : '';
+      });
+
+      buscar.addEventListener('keydown', evento => {
+        if (evento.key === 'Enter') {
+          evento.preventDefault();
+          resultados.querySelector('button')?.focus();
+        }
+      });
+
+      personaNueva.addEventListener('click', () => {
+        selectorPersonal.value = '';
+        selectorPersonal.dispatchEvent(new Event('change'));
+        buscar.value = '';
+        buscar.readOnly = false;
+        personaNueva.hidden = true;
+        estado.textContent = '';
+        buscar.focus();
+      });
+    }
+
+    selectorPersonal?.addEventListener('change', () => {
+      const reutilizarFicha = Boolean(selectorPersonal.value);
+      formularioUsuario.querySelectorAll('[data-ficha-nueva]').forEach(grupo => {
+        grupo.hidden = reutilizarFicha;
+        grupo.querySelectorAll('input, textarea, button').forEach(campo => {
+          campo.disabled = reutilizarFicha;
+        });
+      });
+      const fabrica = formularioUsuario.elements.fabricaU;
+      formularioUsuario.elements.cargoU.value = selectorPersonal.selectedOptions[0].dataset.cargo || "";
+      const idFabrica = selectorPersonal.selectedOptions[0].dataset.fabrica;
+      fabrica.value = reutilizarFicha
+        ? (Array.from(fabrica.options).some(opcion => opcion.value === idFabrica) ? idFabrica : 'sin_asignacion')
+        : '';
+    });
 
     formularioUsuario?.addEventListener('submit', async function(e) {
       e.preventDefault();
@@ -322,7 +479,6 @@
       const passwordU = document.querySelector('input[name="passwordU"]').value;
       const emailU = campoCorreoUsuario.value.trim();
       const fabricaU = document.querySelector('select[name="fabricaU"]').value;
-      const rolU = document.querySelector('select[name="rolU"]').value;
 
       const esEdicion = <?= $esEdicion ? 'true' : 'false' ?>;
       if (/[\s\p{Z}]/u.test(passwordU)) {
@@ -330,26 +486,33 @@
         return;
       }
 
+      if (passwordU && (!/\p{Lu}/u.test(passwordU) || !/\p{Ll}/u.test(passwordU) || !/\p{Nd}/u.test(passwordU))) {
+        mostrarAdvertenciaUsuario('La contraseña debe incluir una mayúscula, una minúscula y un número.');
+        return;
+      }
+
       const faltaPassword = !passwordU && !esEdicion;
+      if (selectorPersonal && !selectorPersonal.value && document.getElementById('buscarPersonal').value.trim()) {
+        mostrarAdvertenciaUsuario('Selecciona una ficha de los resultados o vacía el buscador para registrar una persona nueva.');
+        return;
+      }
 
       if (
-        !nombreyA ||
-        !fechaU ||
+        (!selectorPersonal?.value && (!nombreyA || !fechaU || !emailU)) ||
         !nombreU ||
         faltaPassword ||
-        !emailU ||
         !fabricaU ||
-        rolU === "Seleccionar"
+        !formularioUsuario.elements.cargoU.value
       ) {
         mostrarAdvertenciaUsuario(mensajeCamposIncompletos);
         return;
       }
-      if (campoCorreoUsuario.validity.typeMismatch) {
+      if (!selectorPersonal?.value && campoCorreoUsuario.validity.typeMismatch) {
         mostrarAdvertenciaUsuario('Ingresa un correo electrónico válido.');
         return;
       }
 
-      if (formularioUsuario.elements.fotoU.files[0]?.size > 2 * 1024 * 1024) {
+      if (!selectorPersonal?.value && formularioUsuario.elements.fotoU.files[0]?.size > 2 * 1024 * 1024) {
         mostrarAdvertenciaUsuario('Sube una foto de hasta 2 MB.');
         return;
       }
@@ -369,7 +532,7 @@
           const { mensaje, campo } = await respuesta.json();
           if (typeof mensaje !== 'string' || !mensaje) throw new Error('No se recibió el aviso.');
 
-          const campoParaCorregir = formularioUsuario.elements.namedItem(campo);
+          const campoParaCorregir = campo === 'personal_id' ? document.getElementById('buscarPersonal') : formularioUsuario.elements.namedItem(campo);
           modalAdvertencia.addEventListener('hidden.bs.modal', () => campoParaCorregir?.focus(), { once: true });
           mostrarAdvertenciaUsuario(mensaje);
           return;

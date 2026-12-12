@@ -1,9 +1,12 @@
 <?php
 require __DIR__ . '/../bd.php';
+require_once __DIR__ . '/../sesion.php';
+exigirSesionVigente($conexion, '../login.php');
+session_write_close();
 require __DIR__ . '/codigoUnico.php';
 require __DIR__ . '/fotos.php';
 
-$nombre = strtoupper(trim($_POST['nombreH'] ?? ''));
+$nombre = mb_strtoupper(trim($_POST['nombreH'] ?? ''));
 $descripcion = trim($_POST['descripcionH'] ?? '');
 $codigo = trim($_POST['codigoH'] ?? '');
 $codigo = $codigo === '' ? null : $codigo;
@@ -20,6 +23,28 @@ if (isset($_POST['editar']) && isset($_GET['id'])) {
         exit();
     }
 
+    $editarMarca = array_key_exists('marcaH', $_POST);
+    $marca = $_POST['marcaH'] ?? '';
+    if (!is_string($marca) || mb_strlen(trim($marca)) > 100) {
+        session_start();
+        $_SESSION['error_alta_herramienta'] = 'La marca debe tener hasta 100 caracteres.';
+        header('Location: ../formularioHerramienta.php?' . http_build_query(['id' => $id]), true, 303);
+        exit();
+    }
+    $marca = trim($marca);
+    $asignarMarca = $editarMarca ? ', marca = :marca' : '';
+
+    $editarModelo = array_key_exists('modeloH', $_POST);
+    $modelo = $_POST['modeloH'] ?? '';
+    if (!is_string($modelo) || mb_strlen(trim($modelo)) > 100) {
+        session_start();
+        $_SESSION['error_alta_herramienta'] = 'El modelo debe tener hasta 100 caracteres.';
+        header('Location: ../formularioHerramienta.php?' . http_build_query(['id' => $id]), true, 303);
+        exit();
+    }
+    $modelo = trim($modelo);
+    $asignarModelo = $editarModelo ? ', modelo = :modelo' : '';
+
     $editarTalla = array_key_exists('tallaH', $_POST);
     $talla = $_POST['tallaH'] ?? '';
     if (is_string($talla)) {
@@ -33,12 +58,18 @@ if (isset($_POST['editar']) && isset($_GET['id'])) {
     }
     $talla = $talla === '' ? null : $talla;
     $asignarTalla = $editarTalla ? ', talla = :talla' : '';
-    $sentencia = $conexion->prepare("UPDATE herramientas SET nombre_herramienta = :nombre, descripcion = :descripcion, codigo = :codigo, estado = :estado$asignarTalla WHERE id = :id");
+    $sentencia = $conexion->prepare("UPDATE herramientas SET nombre_herramienta = :nombre, descripcion = :descripcion, codigo = :codigo, estado = :estado$asignarTalla$asignarMarca$asignarModelo WHERE id = :id");
     if ($editarTalla) {
         $sentencia->bindParam(':talla', $talla);
     }
     $sentencia->bindParam(':nombre', $nombre);
     $sentencia->bindParam(':descripcion', $descripcion);
+    if ($editarMarca) {
+        $sentencia->bindValue(':marca', $marca === '' ? null : $marca);
+    }
+    if ($editarModelo) {
+        $sentencia->bindValue(':modelo', $modelo === '' ? null : $modelo);
+    }
     $sentencia->bindParam(':codigo', $codigo);
     $sentencia->bindParam(':estado', $estado);
     $sentencia->bindParam(':id', $id);

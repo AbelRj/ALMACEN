@@ -8,6 +8,9 @@ include("proceso_restablecer.php"); ?>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EL´ENMOLL</title>
+  <link rel="icon" href="img/ellenmoll-transparente.ico" type="image/x-icon" sizes="32x32 192x192">
+  <link rel="apple-touch-icon" href="img/ellenmoll-icono-180.png?v=2" sizes="180x180">
+  <link rel="manifest" href="manifest.webmanifest?v=2">
   <link href="css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/restablecer.css?v=<?= filemtime(__DIR__ . '/css/restablecer.css') ?>">
 </head>
@@ -18,10 +21,10 @@ include("proceso_restablecer.php"); ?>
     <div class="card p-4 shadow reset-card mx-2">
       <img src="img/logo.png" alt="" class="p-5">
 
-      <form id="recoveryForm" method="POST">
+      <form autocomplete="off" id="recoveryForm" method="POST">
         <div class="mb-3">
           <label for="email" class="form-label">Correo Electrónico</label>
-          <input type="email" class="form-control" id="email" name="email">
+          <input type="email" autocomplete="off" class="form-control" id="email" name="email">
         </div>
         <button type="submit" class="btn btn-light recovery-submit w-100">Restablecer contraseña</button>
         <p id="recoveryStatus" class="mt-3 mb-0 text-center" role="status" hidden>

@@ -1,5 +1,8 @@
 <?php
 include("../bd.php");
+require_once __DIR__ . '/../sesion.php';
+exigirSesionVigente($conexion, '../login.php');
+session_write_close();
 
 if (isset($_GET['id'])) {
     $id = $_GET['id'];
@@ -12,8 +15,8 @@ if (isset($_GET['id'])) {
         exit();
     }
 
-    // Verificar si tiene usuarios asociados
-    $stmtU = $conexion->prepare("SELECT COUNT(*) FROM usuarios WHERE fabrica_id = :id");
+    // Verificar si tiene personal asociado
+    $stmtU = $conexion->prepare("SELECT COUNT(*) FROM personal WHERE fabrica_id = :id");
     $stmtU->execute([':id' => $id]);
     if ($stmtU->fetchColumn() > 0) {
         header("Location: ../listaFabricas.php?error=usuarios");

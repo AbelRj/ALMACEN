@@ -8,15 +8,15 @@ if ($errorFabrica !== null && $errorFabrica['id'] === ($_GET['id'] ?? null)) {
 }
 ?>
 
-<form class="row g-3" id="formFabrica" method="POST" data-error-fabrica="<?= htmlspecialchars($errorFabrica['mensaje'] ?? '', ENT_QUOTES, 'UTF-8') ?>" action="<?= $esEdicion ? 'crudF/editarF.php?id=' . $idEditar : 'crudF/agregarF.php' ?>">
+<form autocomplete="off" class="row g-3" id="formFabrica" method="POST" data-error-fabrica="<?= htmlspecialchars($errorFabrica['mensaje'] ?? '', ENT_QUOTES, 'UTF-8') ?>" action="<?= $esEdicion ? 'crudF/editarF.php?id=' . $idEditar : 'crudF/agregarF.php' ?>">
   <div class="col-12">
     <label for="inputAddress" class="form-label">Nombre </label>
-    <input type="text" class="form-control" name="nombreF" placeholder="Nombre"
+    <input type="text" autocomplete="off" class="form-control" name="nombreF" placeholder="Nombre"
       value="<?= htmlspecialchars($errorFabrica['nombre'] ?? $fabricaActual['nombre_fabrica'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
   </div>
   <div class="col-12">
     <label for="inputAddress2" class="form-label">Lugar</label>
-    <input type="text" class="form-control" name="lugarF" placeholder="Lugar"
+    <input type="text" autocomplete="off" class="form-control" name="lugarF" placeholder="Lugar"
       value="<?= htmlspecialchars($errorFabrica['lugar'] ?? $fabricaActual['lugar'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
   </div>
 

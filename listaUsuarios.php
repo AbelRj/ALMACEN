@@ -11,9 +11,8 @@ include('bd.php');
         <th>Nombre</th>
         <th class="col-foto" data-dt-order="disable">Foto</th>
         <th>Usuario</th>
-        <th>Rol</th>
+        <th>Cargo</th>
         <th>Fábrica</th>
-        <th>Estado</th>
         <th data-dt-order="disable">Acciones</th>
       </tr>
     </thead>
@@ -34,10 +33,9 @@ include('bd.php');
             </div>
           </td>
           <td><?= htmlspecialchars($usuario['nombre_usuario'] ?: '---', ENT_QUOTES, 'UTF-8'); ?></td>
-          <td><?= htmlspecialchars($usuario['rol'] ?: '---', ENT_QUOTES, 'UTF-8'); ?></td>
-          <td><span style="white-space: break-spaces; overflow-wrap: anywhere;"><?= htmlspecialchars($usuario['nombre_fabrica'] ?: '---', ENT_QUOTES, 'UTF-8'); ?></span></td>
+          <td><?= htmlspecialchars(ucfirst($usuario['cargo'] ?? '') ?: '---', ENT_QUOTES, 'UTF-8'); ?></td>
+          <td><span style="white-space: break-spaces; overflow-wrap: anywhere;"><?= htmlspecialchars($usuario['nombre_fabrica'] ?: 'SIN ASIGNACIÓN', ENT_QUOTES, 'UTF-8'); ?></span></td>
 
-          <td><?= $usuario['estado'] === 'activo' ? 'Activo' : 'Inactivo' ?></td>
           <td>
             <a href="formularioUsuario.php?id=<?= $usuario['id']; ?>" class="btn btn-dark">
               <i class="bi bi-pencil"></i>

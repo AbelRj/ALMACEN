@@ -1,13 +1,14 @@
 <?php
 include("../bd.php");
-session_start();
+require_once __DIR__ . '/../sesion.php';
+exigirSesionVigente($conexion, '../login.php');
 
 $rol = $_SESSION['rol'] ?? null;
 $fabricaSesion = $_SESSION['fabrica_id'] ?? null;
 $usuarioAdmin = $_SESSION['nombre_apellido'] ?? 'Desconocido';
 
 // Obtener todos los movimientos pendientes según el rol
-if ($rol === 'supervisor' && $fabricaSesion) {
+if ($rol === 'supervisor') {
     $stmt = $conexion->prepare("SELECT id, herramienta_id, destino FROM movimientos WHERE proceso = 'pendiente' AND destino = :fabrica_id");
     $stmt->execute([':fabrica_id' => $fabricaSesion]);
 } else {
@@ -23,8 +24,11 @@ foreach ($movimientos as $mov) {
     $nuevoDestinoId = $mov['destino'];
 
     // Aprobar movimiento
-    $stmtUpd = $conexion->prepare("UPDATE movimientos SET proceso = 'enviado', aprobado_por = :aprobado_por WHERE id = :id");
-    $stmtUpd->execute([':aprobado_por' => $usuarioAdmin, ':id' => $idMovimiento]);
+    $stmtUpd = $conexion->prepare("UPDATE movimientos SET proceso = 'enviado', aprobado_por = :aprobado_por WHERE id = :id AND proceso = 'pendiente' AND destino = :destino");
+    $stmtUpd->execute([':aprobado_por' => $usuarioAdmin, ':id' => $idMovimiento, ':destino' => $nuevoDestinoId]);
+    if ($stmtUpd->rowCount() !== 1) {
+        continue;
+    }
 
     // Actualizar fábrica de la herramienta
     $stmtHerr = $conexion->prepare("UPDATE herramientas SET id_fabrica = :nuevo_id WHERE id = :id");

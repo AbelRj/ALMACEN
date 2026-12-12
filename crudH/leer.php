@@ -1,13 +1,6 @@
 <?php
 
-function etiquetaEstadoHerramienta(string $estado): string
-{
-    return match ($estado) {
-        'operativa' => 'Operativa',
-        'inoperativa' => 'Inoperativa',
-        default => $estado,
-    };
-}
+require_once __DIR__ . '/etiquetaEstado.php';
 
 /*ESTO SIRVE PARA CUANDO HAGA CLICK EN CUALQUIER FABRICA DEL MENU, APARESCA SOLO LAS HERRAMIENTAS DE DICHA FABRICA*/
 $fabrica = isset($_GET['fabrica']) ? $_GET['fabrica'] : null;
@@ -58,7 +51,7 @@ if (isset($_GET['id'])) {
 
 /*Obtener movimientos pendientes, esto lo estoy usando para el boton de envio*/
 $sentenciaPendientes = $conexion->prepare("
-  SELECT herramienta_id FROM movimientos WHERE proceso = 'pendiente'
+  SELECT herramienta_id, MIN(id) FROM movimientos WHERE proceso = 'pendiente' GROUP BY herramienta_id
 ");
 $sentenciaPendientes->execute();
-$pendientes = $sentenciaPendientes->fetchAll(PDO::FETCH_COLUMN);
+$pendientes = $sentenciaPendientes->fetchAll(PDO::FETCH_KEY_PAIR);

@@ -1,10 +1,13 @@
 <?php
 require __DIR__ . '/../bd.php';
+require_once __DIR__ . '/../sesion.php';
+exigirSesionVigente($conexion, '../login.php');
+session_write_close();
 require __DIR__ . '/nombreUnico.php';
 
 if (isset($_POST['agregar'])) {
-    $nombreF = strtoupper(trim($_POST['nombreF'] ?? ''));
-    $lugarF =strtolower($_POST['lugarF']);
+    $nombreF = mb_strtoupper(trim($_POST['nombreF'] ?? ''));
+    $lugarF = mb_strtolower($_POST['lugarF']);
 
 
     if ($nombreF !== '' && !empty($lugarF)) {

@@ -4,7 +4,6 @@ if (!isset($_SESSION['usuario']) || ($_SESSION['rol'] ?? '') !== 'administrador'
     http_response_code(403);
     exit();
 }
-session_write_close();
 
 $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false) {
@@ -12,7 +11,13 @@ if ($id === false) {
     exit();
 }
 require __DIR__ . '/../bd.php';
-$consulta = $conexion->prepare('SELECT foto_mime, foto_contenido FROM usuarios WHERE id = :id AND foto_contenido IS NOT NULL');
+require_once __DIR__ . '/../sesion.php';
+if (!sesionVigente($conexion)) {
+    http_response_code(403);
+    exit();
+}
+session_write_close();
+$consulta = $conexion->prepare('SELECT p.foto_mime, p.foto_contenido FROM usuarios u JOIN personal p ON p.id = u.personal_id WHERE u.id = :id AND p.foto_contenido IS NOT NULL');
 $consulta->execute(['id' => $id]);
 $foto = $consulta->fetch(PDO::FETCH_ASSOC);
 if (!$foto || !in_array($foto['foto_mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) {

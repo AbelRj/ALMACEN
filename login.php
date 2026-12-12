@@ -2,6 +2,14 @@
 header('Content-Type: text/html; charset=UTF-8');
 session_start(); // ¡ESTO ES NECESARIO!
 $mostrarInicioSesion = false;
+if (isset($_SESSION['usuario'])) {
+  require_once __DIR__ . '/bd.php';
+  require_once __DIR__ . '/sesion.php';
+  if (!sesionVigente($conexion)) {
+    $_SESSION = ['error_login' => 'Tu sesión terminó. Vuelve a iniciar sesión.'];
+    session_regenerate_id(true);
+  }
+}
 if (isset($_SESSION['usuario']) && $_SESSION['usuario'] !== null) {
   $mostrarInicioSesion = !empty($_SESSION['mostrar_inicio_sesion']);
   unset($_SESSION['mostrar_inicio_sesion']);
@@ -18,7 +26,9 @@ if (isset($_SESSION['usuario']) && $_SESSION['usuario'] !== null) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EL´ENMOLL</title>
-  <link rel="icon" href="img/icono.ico" type="image/x-icon">
+  <link rel="icon" href="img/ellenmoll-transparente.ico" type="image/x-icon" sizes="32x32 192x192">
+  <link rel="apple-touch-icon" href="img/ellenmoll-icono-180.png?v=2" sizes="180x180">
+  <link rel="manifest" href="manifest.webmanifest?v=2">
  <link href="css/bootstrap.min.css" rel="stylesheet">
  <link rel="stylesheet" href="css/bootstrap-icons.css">
   <link rel="stylesheet" href="css/login.css?v=<?= filemtime(__DIR__ . '/css/login.css') ?>">
@@ -38,11 +48,11 @@ if (isset($_SESSION['usuario']) && $_SESSION['usuario'] !== null) {
         unset($_SESSION["error_login"], $_SESSION["error_tipo"], $_SESSION["login_usuario"]);
       ?>
 
-      <form method="POST" action="procesarSesion.php">
+      <form autocomplete="off" method="POST" action="procesarSesion.php">
         <div class="mb-3">
           <label for="usuario" class="form-label">Usuario</label>
-          <input type="text" class="form-control <?= $errorTipo === 'usuario' ? 'is-invalid' : '' ?>"
-                 id="usuario" name="usuario" required autocomplete="off"
+          <input type="text" autocomplete="off" class="form-control <?= $errorTipo === 'usuario' ? 'is-invalid' : '' ?>"
+                 id="usuario" name="usuario" required
                  value="<?= htmlspecialchars($loginUsuario) ?>">
         </div>
 

@@ -4,6 +4,7 @@ function mensajeValidacionUsuario(string $codigo): string
 {
     return match ($codigo) {
         'espacios' => 'La contraseña no puede contener espacios.',
+        'requisitosClave' => 'La contraseña debe incluir una mayúscula, una minúscula y un número.',
         'usuarioDuplicado' => 'Este nombre de usuario ya está registrado. Elige otro.',
         'duplicado' => 'Este correo ya está en uso.',
         'invalido' => 'Ingresa un correo electrónico válido.',
@@ -11,6 +12,9 @@ function mensajeValidacionUsuario(string $codigo): string
         'redesSocialesU' => 'Las redes sociales pueden tener hasta 500 caracteres.',
         'foto' => 'Sube una foto JPG, PNG o WebP de hasta 2 MB.',
         'ocupado' => 'No se pudo comprobar el correo en este momento. Inténtalo nuevamente.',
+        'cargo' => 'Selecciona el cargo de la persona.',
+        'personal' => 'La ficha ya tiene una cuenta o no está disponible.',
+        'personalCorreo' => 'La ficha necesita un correo electrónico válido.',
         'fabrica' => 'La fábrica seleccionada no está disponible. Selecciona otra.',
         default => '',
     };
@@ -21,7 +25,9 @@ function responderErrorUsuario(string $codigo, ?string $id = null, ?string $mens
     if (($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') {
         $campo = match ($codigo) {
             'usuarioDuplicado' => 'nombreU',
-            'espacios' => 'passwordU',
+            'espacios', 'requisitosClave' => 'passwordU',
+            'cargo' => 'cargoU',
+            'personal', 'personalCorreo' => 'personal_id',
             'fabrica' => 'fabricaU',
             'foto' => 'fotoUsuario',
             'telefonoU', 'redesSocialesU' => $codigo,
@@ -41,6 +47,27 @@ function responderErrorUsuario(string $codigo, ?string $id = null, ?string $mens
     exit();
 }
 
+function leerFabricaUsuario(mixed $seleccion, PDO $conexion, ?string $id = null): ?int
+{
+    if ($seleccion === 'sin_asignacion') {
+        return null;
+    }
+
+    $fabricaId = is_string($seleccion) ? filter_var($seleccion, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+    if ($fabricaId === false) {
+        responderErrorUsuario('fabrica', $id);
+    }
+
+    $consulta = $conexion->prepare('SELECT nombre_fabrica FROM fabricas WHERE id = :id');
+    $consulta->execute(['id' => $fabricaId]);
+    $fabrica = $consulta->fetchColumn();
+    if ($fabrica === false || mb_strtolower(trim($fabrica)) === 'persona externa') {
+        responderErrorUsuario('fabrica', $id);
+    }
+
+    return in_array(mb_strtolower(trim($fabrica)), ['sin asignacion', 'sin asignación'], true) ? null : $fabricaId;
+}
+
 function leerContactoUsuario(array $datos, ?string $id = null): array
 {
     $contacto = [];
@@ -58,9 +85,16 @@ function leerContactoUsuario(array $datos, ?string $id = null): array
     return $contacto;
 }
 
+function cumpleRequisitosClaveUsuario(string $clave): bool
+{
+    return preg_match('/\p{Lu}/u', $clave) === 1
+        && preg_match('/\p{Ll}/u', $clave) === 1
+        && preg_match('/\p{Nd}/u', $clave) === 1;
+}
+
 function guardarUsuarioUnico(
     PDO $conexion,
-    PDOStatement $guardado,
+    callable $guardado,
     string $correo,
     string $nombreUsuario,
     ?string $idUsuario = null
@@ -76,10 +110,10 @@ function guardarUsuarioUnico(
     }
 
     try {
-        $sql = 'SELECT 1 FROM usuarios WHERE LOWER(TRIM(email)) = LOWER(:correo)';
+        $sql = 'SELECT 1 FROM usuarios JOIN personal p ON p.id = usuarios.personal_id WHERE LOWER(TRIM(p.email)) = LOWER(:correo)';
         $parametros = ['correo' => $correo];
         if ($idUsuario !== null) {
-            $sql .= ' AND id <> :id';
+            $sql .= ' AND usuarios.id <> :id';
             $parametros['id'] = $idUsuario;
         }
 
@@ -92,7 +126,7 @@ function guardarUsuarioUnico(
         $sql = 'SELECT 1 FROM usuarios WHERE LOWER(TRIM(nombre_usuario)) = LOWER(:nombre)';
         $parametros = ['nombre' => $nombreUsuario];
         if ($idUsuario !== null) {
-            $sql .= ' AND id <> :id';
+            $sql .= ' AND usuarios.id <> :id';
             $parametros['id'] = $idUsuario;
         }
 
@@ -102,9 +136,18 @@ function guardarUsuarioUnico(
             return 'usuarioDuplicado';
         }
 
-        $guardado->execute();
+        $guardado();
         return null;
     } finally {
         $conexion->query("SELECT RELEASE_LOCK('ALMACEN.usuarios.email')");
     }
+}
+
+
+function leerCargoPersonal(mixed $cargo, ?string $id = null): string
+{
+    if (!in_array($cargo, ['supervisor', 'administrador'], true)) {
+        responderErrorUsuario('cargo', $id);
+    }
+    return $cargo;
 }

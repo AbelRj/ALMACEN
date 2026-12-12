@@ -11,11 +11,16 @@ function responderEstadoHerramienta(array $respuesta, int $estado = 200): never
 }
 
 $rol = $_SESSION['rol'] ?? '';
-$fabrica = (int) ($_SESSION['fabrica_id'] ?? 0);
 $token = $_SESSION['csrf_estado_herramienta'] ?? '';
 if (empty($_SESSION['usuario']) || !in_array($rol, ['administrador', 'supervisor'], true)) {
     responderEstadoHerramienta(['mensaje' => 'Acceso restringido.'], 403);
 }
+require __DIR__ . '/../bd.php';
+require_once __DIR__ . '/../sesion.php';
+if (!sesionVigente($conexion)) {
+    responderEstadoHerramienta(['mensaje' => 'Tu sesión terminó. Vuelve a iniciar sesión.'], 403);
+}
+$fabrica = (int) ($_SESSION['fabrica_id'] ?? 0);
 session_write_close();
 
 $metodo = $_SERVER['REQUEST_METHOD'];
@@ -33,7 +38,6 @@ if ($metodo === 'GET') {
         responderEstadoHerramienta(['mensaje' => 'Acceso restringido.'], 403);
     }
 
-    require __DIR__ . '/../bd.php';
     $consulta = $conexion->prepare('SELECT estado_anterior, estado_nuevo, fecha_utc FROM historial_estado_herramientas WHERE herramienta_id = :id ORDER BY id DESC');
     $consulta->execute(['id' => $id]);
     $cambios = $consulta->fetchAll(PDO::FETCH_ASSOC);
@@ -61,7 +65,6 @@ if (!in_array($estado, ['operativa', 'inoperativa'], true)) {
     responderEstadoHerramienta(['mensaje' => 'Selecciona un estado válido.'], 422);
 }
 
-require __DIR__ . '/../bd.php';
 try {
     $conexion->beginTransaction();
     $consulta = $conexion->prepare('SELECT id_fabrica, estado FROM herramientas WHERE id = :id FOR UPDATE');

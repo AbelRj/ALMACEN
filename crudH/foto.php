@@ -4,7 +4,6 @@ if (!isset($_SESSION['usuario'])) {
     http_response_code(403);
     exit();
 }
-session_write_close();
 
 $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false) {
@@ -13,6 +12,12 @@ if ($id === false) {
 }
 
 require __DIR__ . '/../bd.php';
+require_once __DIR__ . '/../sesion.php';
+if (!sesionVigente($conexion)) {
+    http_response_code(403);
+    exit();
+}
+session_write_close();
 $consulta = $conexion->prepare('SELECT mime, contenido FROM fotos_herramientas WHERE id = :id');
 $consulta->execute(['id' => $id]);
 $foto = $consulta->fetch(PDO::FETCH_ASSOC);

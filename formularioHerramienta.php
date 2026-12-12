@@ -4,21 +4,31 @@ $errorAlta = $_SESSION['error_alta_herramienta'] ?? '';
 unset($_SESSION['error_alta_herramienta']);
 ?>
 
-<form class="row g-3" id="formHerramienta" method="POST" enctype="multipart/form-data" novalidate data-error-alta="<?= htmlspecialchars($errorAlta, ENT_QUOTES, 'UTF-8') ?>" action="<?= $esEdicion ? 'crudH/editar.php?id=' . $idEditar : 'crudH/agregar.php' ?>">
+<form autocomplete="off" class="row g-3" id="formHerramienta" method="POST" enctype="multipart/form-data" novalidate data-error-alta="<?= htmlspecialchars($errorAlta, ENT_QUOTES, 'UTF-8') ?>" action="<?= $esEdicion ? 'crudH/editar.php?id=' . $idEditar : 'crudH/agregar.php' ?>">
   <div class="col-12">
     <label for="inputAddress" class="form-label">Nombre</label>
-    <input type="text" class="form-control" name="nombreH" placeholder="Nombre de la herramienta"
+    <input type="text" autocomplete="off" class="form-control" name="nombreH" placeholder="Nombre de la herramienta"
       value="<?= $herramientaActual['nombre_herramienta'] ?? '' ?>" required>
   </div>
   <div class="col-12">
     <label for="inputAddress2" class="form-label">Descripción</label>
-    <input type="text" class="form-control" name="descripcionH" placeholder="Descripción"
+    <input type="text" autocomplete="off" class="form-control" name="descripcionH" placeholder="Descripción"
       value="<?= $herramientaActual['descripcion'] ?? '' ?>" required>
+  </div>
+  <div class="col-md-6">
+    <label for="marcaH" class="form-label">Marca (opcional)</label>
+    <input type="text" autocomplete="off" class="form-control" id="marcaH" name="marcaH" maxlength="100"
+      value="<?= htmlspecialchars($herramientaActual['marca'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+  </div>
+  <div class="col-md-6">
+    <label for="modeloH" class="form-label">Modelo (opcional)</label>
+    <input type="text" autocomplete="off" class="form-control" id="modeloH" name="modeloH" maxlength="100"
+      value="<?= htmlspecialchars($herramientaActual['modelo'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
   </div>
   <?php if (!$esEdicion): ?>
     <div class="col-md-4">
       <label for="cantidadH" class="form-label">Cantidad</label>
-      <input type="number" class="form-control" id="cantidadH" name="cantidadH" value="1" min="1" max="200" required>
+      <input type="number" autocomplete="off" class="form-control" id="cantidadH" name="cantidadH" value="1" min="1" max="200" required>
     </div>
   <?php endif; ?>
   <div class="col-md-4">
@@ -32,7 +42,7 @@ unset($_SESSION['error_alta_herramienta']);
   <div class="col-md-4">
     <label for="fabricaHerramienta" class="form-label">Fábrica</label>
     <?php if ($esEdicion): ?>
-      <input type="text" class="form-control" id="fabricaHerramienta"
+      <input type="text" autocomplete="off" class="form-control" id="fabricaHerramienta"
         value="<?= htmlspecialchars($herramientaActual['nombre_fabrica'] ?? '', ENT_QUOTES, 'UTF-8') ?>" readonly>
     <?php else: ?>
       <select class="form-select" id="fabricaHerramienta" name="fabricaH" required>
@@ -90,7 +100,7 @@ unset($_SESSION['error_alta_herramienta']);
     <div id="datosHerramientas" class="row g-2">
       <div class="col-sm-6 col-md-4" data-detalle-dato hidden>
         <label for="valorDato1" class="form-label" data-valor-etiqueta>Dato</label>
-        <input type="text" class="form-control" id="valorDato1" data-valor-dato>
+        <input type="text" autocomplete="off" class="form-control" id="valorDato1" data-valor-dato>
         <input type="hidden" data-codigo name="<?= $esEdicion ? 'codigoH' : 'codigosH[]' ?>"
           value="<?= htmlspecialchars($codigoActual, ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" data-talla name="<?= $esEdicion ? 'tallaH' : 'tallasH[]' ?>"

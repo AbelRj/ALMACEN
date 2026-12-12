@@ -1,51 +1,45 @@
 <?php
 include("../bd.php");
+require_once __DIR__ . '/../sesion.php';
+exigirSesionVigente($conexion, '../login.php');
+if (($_SESSION['rol'] ?? '') !== 'administrador') {
+    http_response_code(403);
+    exit('Acceso denegado.');
+}
 require __DIR__ . '/correoUnico.php';
 require_once __DIR__ . '/../crudH/fotos.php';
 
-$nombreyA = strtolower(trim($_POST['nombreyapellidoU']));
+$nombreyA = mb_strtolower(trim($_POST['nombreyapellidoU']));
 $fechaU = $_POST['fechaU'];
 $nombreU = trim($_POST['nombreU']);
-$passwordPlano = $_POST['passwordU'];
+$passwordU = null;
+$passwordPlano = $_POST['passwordU'] ?? '';
+if (!is_string($passwordPlano)) {
+    responderErrorUsuario('requisitosClave', $_GET['id'] ?? null);
+}
 if (preg_match('/[\s\p{Z}]/u', $passwordPlano)) {
     responderErrorUsuario('espacios', $_GET['id'] ?? null);
 }
 
-if (!empty($passwordPlano)) {
+if ($passwordPlano !== '') {
+    if (!cumpleRequisitosClaveUsuario($passwordPlano)) {
+        responderErrorUsuario('requisitosClave', $_GET['id'] ?? null);
+    }
     // Si el usuario escribió una nueva contraseña
     $passwordU = password_hash($passwordPlano, PASSWORD_DEFAULT);
-} else {
-    // Si el input está vacío, mantenemos la contraseña actual
-    $stmt = $conexion->prepare("SELECT password FROM usuarios WHERE id = :id");
-    $stmt->bindParam(':id', $_GET['id']);
-    $stmt->execute();
-    $passwordU = $stmt->fetchColumn();
 }
 
 $emailU = trim($_POST['emailU'] ?? '');
-$rolU = $_POST['rolU'];
-$fabricaId = filter_var($_POST['fabricaU'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-if ($fabricaId === false) {
-    responderErrorUsuario('fabrica', $_GET['id'] ?? null);
-}
-
-// Buscar ID de la fábrica
-$buscarFabrica = $conexion->prepare("SELECT id FROM fabricas WHERE id = :id");
-$buscarFabrica->bindValue(':id', $fabricaId, PDO::PARAM_INT);
-$buscarFabrica->execute();
-$fabricaRow = $buscarFabrica->fetch(PDO::FETCH_ASSOC);
-if (!$fabricaRow) {
-    responderErrorUsuario('fabrica', $_GET['id'] ?? null);
-}
-$idFabrica = $fabricaRow['id'];
+$idFabrica = leerFabricaUsuario($_POST['fabricaU'] ?? '', $conexion, $_GET['id'] ?? null);
 
 // Comprobamos que venga el botón 'editar' y el parámetro 'id' por GET
 if (isset($_POST['editar']) && isset($_GET['id'])) {
     $id = $_GET['id'];
+    $cargo = leerCargoPersonal($_POST['cargoU'] ?? null, $id);
     $contacto = leerContactoUsuario($_POST, $id);
     $asignarContacto = '';
     foreach (array_keys($contacto) as $columna) {
-        $asignarContacto .= ", $columna = :$columna";
+        $asignarContacto .= ", p.$columna = :$columna";
     }
     try {
         $foto = leerFotoHerramienta($_FILES['fotoU'] ?? null);
@@ -54,20 +48,23 @@ if (isset($_POST['editar']) && isset($_GET['id'])) {
     }
     $quitarFoto = $foto === null && ($_POST['quitarFoto'] ?? '') === '1';
     $asignarFoto = match (true) {
-        $foto !== null => ', foto_mime = :foto_mime, foto_contenido = :foto_contenido',
-        $quitarFoto => ', foto_mime = NULL, foto_contenido = NULL',
+        $foto !== null => ', p.foto_mime = :foto_mime, p.foto_contenido = :foto_contenido',
+        $quitarFoto => ', p.foto_mime = NULL, p.foto_contenido = NULL',
         default => '',
     };
 
-    $sentencia = $conexion->prepare("UPDATE usuarios SET nombre_apellido = :nombreyA, fecha_nacimiento = :fecha_nacimiento, 
-    nombre_usuario = :nombre_usuario, password = :password, email = :email, rol = :rol, fabrica_id = :fabrica_id$asignarFoto$asignarContacto WHERE id = :id");
+    $asignarClave = $passwordU === null ? '' : ', u.password = :password';
+    $sentencia = $conexion->prepare("UPDATE usuarios u JOIN personal p ON p.id = u.personal_id SET p.nombre_apellido = :nombreyA, p.fecha_nacimiento = :fecha_nacimiento,
+    u.nombre_usuario = :nombre_usuario$asignarClave, p.email = :email, p.cargo = :cargo, p.fabrica_id = :fabrica_id$asignarFoto$asignarContacto WHERE u.id = :id");
     $sentencia->bindParam(':nombreyA', $nombreyA);
     $sentencia->bindParam(':fecha_nacimiento', $fechaU);
     $sentencia->bindParam(':nombre_usuario', $nombreU);
-    $sentencia->bindParam(':password', $passwordU);
+    if ($passwordU !== null) {
+        $sentencia->bindParam(':password', $passwordU);
+    }
     $sentencia->bindParam(':email', $emailU);
-    $sentencia->bindParam(':rol', $rolU);
-    $sentencia->bindParam(':fabrica_id', $idFabrica);
+    $sentencia->bindValue(':cargo', $cargo);
+    $sentencia->bindValue(':fabrica_id', $idFabrica, $idFabrica === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
     $sentencia->bindParam(':id', $id);
     if ($foto !== null) {
         $sentencia->bindValue(':foto_mime', $foto['mime']);
@@ -76,9 +73,16 @@ if (isset($_POST['editar']) && isset($_GET['id'])) {
     foreach ($contacto as $columna => $valor) {
         $sentencia->bindValue(':' . $columna, $valor);
     }
-    $errorCorreo = guardarUsuarioUnico($conexion, $sentencia, $emailU, $nombreU, $id);
+    $errorCorreo = guardarUsuarioUnico($conexion, static fn () => $sentencia->execute(), $emailU, $nombreU, $id);
     if ($errorCorreo !== null) {
         responderErrorUsuario($errorCorreo, $id);
+    }
+
+    if ((int) $id === ($_SESSION['usuario_id'] ?? 0)) {
+        $_SESSION['usuario'] = $nombreU;
+        if ($passwordU !== null) {
+            $_SESSION['huella_clave'] = huellaClaveSesion($passwordU);
+        }
     }
 
     // Redirigir luego de editar

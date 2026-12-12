@@ -1,16 +1,12 @@
 <?php
-session_start();
 include("../bd.php");
+require_once __DIR__ . '/../sesion.php';
+exigirSesionVigente($conexion, '../login.php');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
   $herramientaId = $_POST['id_herramienta'];
   $nuevoDestinoId = $_POST['destino_id'];
   $proceso = $_POST['proceso'];
-  $estadoH = $_POST['estadoH'] ?? '';
-  if (!in_array($estadoH, ['operativa', 'inoperativa'], true)) {
-    http_response_code(422);
-    exit('Selecciona un estado válido.');
-  }
   $enviadoA = $_POST['enviado_a'] ?? null;
 
   // Obtener el ID de fábrica actual (origen)
@@ -66,15 +62,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
       ':aprobado_por' => $usuarioAprobador
     ]);
 
-    // Actualizar estado siempre
-    $stmtActualizarEstadoH = $conexion->prepare("
-      UPDATE herramientas SET estado = :estado WHERE id = :id
-    ");
-    $stmtActualizarEstadoH->execute([
-      ':estado' => $estadoH,
-      ':id' => $herramientaId
-    ]);
-
     // ✅ Si es administrador y destino es "persona externa", actualizar también la fábrica
     if ($esOtros && isset($_SESSION['rol']) && $_SESSION['rol'] === 'administrador') {
       $stmtActualizarFabrica = $conexion->prepare("
@@ -104,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mover'])) {
   // Obtener nombre de la fábrica origen para volver a ella
   $stmtFabrica = $conexion->prepare("SELECT nombre_fabrica FROM fabricas WHERE id = :id");
   $stmtFabrica->execute([':id' => $origenId]);
-  $fabricaNombre = urlencode(strtolower($stmtFabrica->fetchColumn() ?? ''));
+  $fabricaNombre = urlencode(mb_strtolower($stmtFabrica->fetchColumn() ?? ''));
 
   if ($esOtros && isset($_SESSION['rol']) && $_SESSION['rol'] === 'administrador') {
     header("Location: ../listaHerramientas.php?fabrica=$fabricaNombre&editado=ok&tipo=enviado");
